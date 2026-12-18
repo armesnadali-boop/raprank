@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101014">
+<title>RAPRANK | The People Decide</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101014;color:#fff;
+ font-family:Arial,sans-serif;
+ padding:25px 18px 45px;
+}
+header{margin:12px 0 30px}
+.logo{font-size:35px;font-weight:900;letter-spacing:-2px}
+.logo span{color:#ff394d}
+.tagline{color:#888;font-size:12px;letter-spacing:3px;margin-top:7px}
+h2{font-size:25px;margin-bottom:8px}
+.sub{color:#85858e;font-size:14px}
+.tabs{display:flex;gap:9px;margin:25px 0;overflow-x:auto}
+.tab{
+ border:1px solid #303039;background:#19191f;
+ color:#aaa;padding:13px 15px;border-radius:12px;
+ font-weight:bold;white-space:nowrap;cursor:pointer
+}
+.tab.active{background:#ff394d;color:white;border-color:#ff394d}
+.info{
+ background:#19191f;border:1px solid #303039;
+ padding:16px;border-radius:15px;margin-bottom:18px;
+ color:#aaa;font-size:13px;line-height:1.6
+}
+.info strong{color:#fff}
+.artist{
+ display:flex;align-items:center;gap:13px;
+ background:#19191f;border:1px solid #292930;
+ border-radius:14px;padding:13px;margin:10px 0;
+ cursor:pointer;transition:.15s
+}
+.artist.selected{border:1px solid #ff394d;background:#25191d}
+.number{
+ width:35px;height:35px;border-radius:10px;
+ background:#292930;display:grid;place-items:center;
+ color:#aaa;font-weight:bold
+}
+.artist.selected .number{background:#ff394d;color:white}
+.name{font-weight:bold;flex:1}
+.points{font-size:12px;color:#888}
+.check{font-size:19px;color:#ff394d}
+.footer{
+ position:sticky;bottom:10px;background:#101014;
+ padding-top:14px
+}
+.vote{
+ width:100%;border:0;border-radius:13px;
+ padding:17px;background:#ff394d;color:white;
+ font-size:16px;font-weight:bold;cursor:pointer
+}
+.vote:disabled{background:#393940;color:#888;cursor:not-allowed}
+.status{text-align:center;color:#888;font-size:12px;margin:12px}
+.toast{text-align:center;color:#ff6574;font-size:13px;min-height:20px}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="logo">RAP<span>RANK</span></div>
+ <div class="tagline">THE PEOPLE DECIDE</div>
+</header>
+
+<h2 id="categoryTitle">HOTTEST 🔥</h2>
+<div class="sub" id="categoryDesc">The hottest rappers right now.</div>
+
+<div class="tabs">
+ <button class="tab active" onclick="changeCategory(0)">🔥 HOTTEST</button>
+ <button class="tab" onclick="changeCategory(1)">👑 LEGENDARY</button>
+ <button class="tab" onclick="changeCategory(2)">💀 MOST DISLIKED</button>
+</div>
+
+<div class="info">
+ <strong>YOUR VOICE MATTERS.</strong><br>
+ Choose your top 3 rappers. Your first choice gets
+ <strong>3 points</strong>, second gets <strong>2</strong>,
+ and third gets <strong>1 point</strong>.
+</div>
+
+<div id="artists"></div>
+
+<div class="footer">
+ <div class="status" id="status">0 / 3 selected</div>
+ <button class="vote" id="voteButton" disabled onclick="submitVote()">
+ SELECT 3 RAPPERS
+ </button>
+ <div class="toast" id="message"></div>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();}
+
+const categories=[
+ {title:"HOTTEST 🔥",desc:"The hottest rappers right now."},
+ {title:"LEGENDARY 👑",desc:"The legends of Persian rap."},
+ {title:"MOST DISLIKED 💀",desc:"The most disliked rappers."}
+];
+
+const rappers=[
+ ["Rapper 01","Rapper 02","Rapper 03","Rapper 04","Rapper 05","Rapper 06","Rapper 07","Rapper 08","Rapper 09","Rapper 10"],
+ ["Legend 01","Legend 02","Legend 03","Legend 04","Legend 05","Legend 06","Legend 07","Legend 08","Legend 09","Legend 10"],
+ ["Rapper 01","Rapper 02","Rapper 03","Rapper 04","Rapper 05","Rapper 06","Rapper 07","Rapper 08","Rapper 09","Rapper 10"]
+];
+
+let category=0;
+let selected=[];
+
+function changeCategory(index){
+ category=index;
+ selected=[];
+ document.querySelectorAll(".tab").forEach((b,i)=>
+ b.classList.toggle("active",i===index));
+ document.getElementById("categoryTitle").textContent=categories[index].title;
+ document.getElementById("categoryDesc").textContent=categories[index].desc;
+ document.getElementById("message").textContent="";
+ render();
+}
+
+function render(){
+ const area=document.getElementById("artists");
+ area.innerHTML="";
+ rappers[category].forEach((name,index)=>{
+ const position=selected.indexOf(index);
+ const points=position===0?"3 POINTS":position===1?"2 POINTS":position===2?"1 POINT":"";
+ const item=document.createElement("div");
+ item.className="artist"+(position!==-1?" selected":"");
+ item.onclick=()=>toggle(index);
+ item.innerHTML=`
+ <div class="number">${position===-1?String(index+1).padStart(2,"0"):position+1}</div>
+ <div class="name">${name}</div>
+ <div class="points">${points}</div>
+ <div class="check">${position===-1?"+":"✓"}</div>`;
+ area.appendChild(item);
+ });
+ document.getElementById("status").textContent=selected.length+" / 3 selected";
+ const button=document.getElementById("voteButton");
+ button.disabled=selected.length!==3;
+ button.textContent=selected.length===3?"CONFIRM YOUR VOTE":"SELECT 3 RAPPERS";
+}
+
+function toggle(index){
+ const position=selected.indexOf(index);
+ if(position!==-1) selected.splice(position,1);
+ else if(selected.length<3) selected.push(index);
+ document.getElementById("message").textContent="";
+ render();
+}
+
+function submitVote(){
+ if(selected.length!==3)return;
+ document.getElementById("message").textContent=
+ "Selection ready: "+selected.map((n,i)=>rappers[category][n]+" ("+(3-i)+" pts)").join(" • ");
+}
+
+render();
+</script>
+</body>
+</html>
