@@ -131,6 +131,23 @@ header{
   color:var(--muted);
 }
 
+/* Last successful leaderboard fetch */
+.last-updated{
+  text-align:center;
+  color:var(--muted);
+  font-size:10px;
+  margin:-5px 0 16px;
+  direction:rtl;
+}
+
+.last-updated span{
+  color:var(--green);
+  font-family:Arial,sans-serif;
+  font-weight:700;
+  direction:ltr;
+  display:inline-block;
+}
+
 .search{
   width:100%;
   padding:14px 16px;
@@ -411,6 +428,10 @@ footer{
   <span class="count" id="count">در حال دریافت اطلاعات...</span>
 </div>
 
+<div class="last-updated" id="lastUpdated">
+  آخرین دریافت اطلاعات: در انتظار اتصال...
+</div>
+
 <input
   class="search"
   id="search"
@@ -521,6 +542,7 @@ const heading = document.getElementById("heading");
 const search = document.getElementById("search");
 const moreButton = document.getElementById("more");
 const voteLeagueTitle = document.getElementById("voteLeagueTitle");
+const lastUpdated = document.getElementById("lastUpdated");
 
 const firstSelect = document.getElementById("first");
 const secondSelect = document.getElementById("second");
@@ -632,8 +654,6 @@ function setCooldown(category, result) {
     cooldowns[category] = info.deadline;
     saveCooldowns();
   } else {
-    // The server confirmed the cooldown, but supplied no usable
-    // timestamp. Show the restriction without inventing a timer.
     cooldownNotice = true;
   }
 
@@ -809,6 +829,18 @@ async function loadCategory(category) {
 
     statusText.textContent = "LIVE DATA CONNECTED";
     render();
+
+    // Show the time of the latest successful data fetch.
+    const updateTime = new Date().toLocaleTimeString("fa-IR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+
+    lastUpdated.innerHTML =
+      'آخرین دریافت اطلاعات: <span>' +
+      updateTime +
+      '</span>';
 
   } catch (error) {
     statusText.textContent = "CONNECTION ERROR";
