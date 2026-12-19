@@ -6,55 +6,329 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#09090d">
 <title>RAPRANK — THE PEOPLE DECIDE</title>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
 
-:root {
-  --bg:#09090d; --panel:#13131b; --panel2:#1b1b25;
-  --text:#f5f5f7; --muted:#858593; --line:#292936;
-  --red:#ff3d5a; --gold:#f6c453; --purple:#a78bfa;
+:root{
+  --bg:#09090d;
+  --panel:#13131b;
+  --panel2:#1b1b25;
+  --text:#f5f5f7;
+  --muted:#858593;
+  --line:#292936;
+  --red:#ff3d5a;
+  --gold:#f6c453;
+  --purple:#a78bfa;
+  --green:#32d583;
 }
+
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:'Vazirmatn',Arial,sans-serif}
-.container{max-width:760px;margin:auto;padding:26px 18px 60px}
-header{text-align:center;padding:24px 0 30px}
-.logo{font-family:Arial,sans-serif;font-size:clamp(38px,9vw,62px);font-weight:900;letter-spacing:3px}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Vazirmatn',Arial,sans-serif;
+}
+
+.container{
+  max-width:760px;
+  margin:auto;
+  padding:26px 18px 60px;
+}
+
+header{
+  text-align:center;
+  padding:24px 0 30px;
+}
+
+.logo{
+  font-family:Arial,sans-serif;
+  font-size:clamp(38px,9vw,62px);
+  font-weight:900;
+  letter-spacing:3px;
+}
+
 .logo span{color:var(--red)}
-.tagline{font:700 11px Arial,sans-serif;letter-spacing:5px;color:var(--muted);margin-top:7px}
-.status{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:7px 12px;border:1px solid var(--line);border-radius:30px;color:var(--muted);font-size:11px}
-.dot{width:7px;height:7px;border-radius:50%;background:#32d583}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 22px}
-.tab{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--muted);padding:14px 5px;font:800 11px Arial,sans-serif;cursor:pointer}
-.tab.active{background:#25131a;border-color:var(--red);color:#fff}
-.tab[data-category="legendary"].active{background:#251f12;border-color:var(--gold)}
-.tab[data-category="disliked"].active{background:#20172d;border-color:var(--purple)}
-.section-head{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 14px}
-.section-head h2{font-size:18px;margin:0;font-weight:800}
-.count{font-size:11px;color:var(--muted)}
-.search{width:100%;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:white;font:14px 'Vazirmatn',sans-serif;outline:none;margin-bottom:12px}
+
+.tagline{
+  font:700 11px Arial,sans-serif;
+  letter-spacing:5px;
+  color:var(--muted);
+  margin-top:7px;
+}
+
+.status{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin-top:20px;
+  padding:7px 12px;
+  border:1px solid var(--line);
+  border-radius:30px;
+  color:var(--muted);
+  font-size:11px;
+}
+
+.dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--green);
+}
+
+.tabs{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  margin:12px 0 22px;
+}
+
+.tab{
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--panel);
+  color:var(--muted);
+  padding:14px 5px;
+  font:800 11px Arial,sans-serif;
+  cursor:pointer;
+}
+
+.tab.active{
+  background:#25131a;
+  border-color:var(--red);
+  color:#fff;
+}
+
+.tab[data-category="legendary"].active{
+  background:#251f12;
+  border-color:var(--gold);
+}
+
+.tab[data-category="disliked"].active{
+  background:#20172d;
+  border-color:var(--purple);
+}
+
+.section-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin:20px 2px 14px;
+}
+
+.section-head h2{
+  font-size:18px;
+  margin:0;
+  font-weight:800;
+}
+
+.count{
+  font-size:11px;
+  color:var(--muted);
+}
+
+.search{
+  width:100%;
+  padding:14px 16px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:12px;
+  color:white;
+  font:14px 'Vazirmatn',sans-serif;
+  outline:none;
+  margin-bottom:12px;
+}
+
 .search:focus{border-color:#777}
-.list{display:flex;flex-direction:column;gap:9px}
-.rapper{display:flex;align-items:center;gap:13px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px 15px;min-height:68px}
-.rank{width:31px;height:31px;display:grid;place-items:center;border-radius:9px;background:var(--panel2);color:var(--muted);font:800 13px Arial,sans-serif;flex-shrink:0}
-.rapper:nth-child(1) .rank{background:#3a2d12;color:var(--gold)}
-.rapper:nth-child(2) .rank{background:#292936;color:#d4d4dc}
-.rapper:nth-child(3) .rank{background:#39231b;color:#e5a078}
-.name{font-weight:700;font-size:14px;flex:1;min-width:0}
-.points{font:800 15px Arial,sans-serif;white-space:nowrap}
-.points small{display:block;color:var(--muted);font:10px 'Vazirmatn',sans-serif;text-align:left;margin-top:3px}
-.empty,.message{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:13px}
-.actions{text-align:center;margin-top:18px}
-.more{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 22px;font:600 12px 'Vazirmatn',sans-serif;cursor:pointer}
-footer{text-align:center;color:#555563;font:10px Arial,sans-serif;letter-spacing:2px;margin-top:42px}
-@media(max-width:420px){.tab{font-size:9px}.container{padding-left:12px;padding-right:12px}}
+
+.list{
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+
+.rapper{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:13px;
+  padding:13px 15px;
+  min-height:68px;
+}
+
+.rank{
+  width:31px;
+  height:31px;
+  display:grid;
+  place-items:center;
+  border-radius:9px;
+  background:var(--panel2);
+  color:var(--muted);
+  font:800 13px Arial,sans-serif;
+  flex-shrink:0;
+}
+
+.name{
+  font-weight:700;
+  font-size:14px;
+  flex:1;
+  min-width:0;
+}
+
+.points{
+  font:800 15px Arial,sans-serif;
+  white-space:nowrap;
+}
+
+.points small{
+  display:block;
+  color:var(--muted);
+  font:10px 'Vazirmatn',sans-serif;
+  text-align:left;
+  margin-top:3px;
+}
+
+.empty,.message{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:22px;
+  text-align:center;
+  color:var(--muted);
+  font-size:13px;
+}
+
+.actions{
+  text-align:center;
+  margin-top:18px;
+}
+
+.more{
+  background:transparent;
+  border:1px solid var(--line);
+  color:var(--text);
+  border-radius:10px;
+  padding:11px 22px;
+  font:600 12px 'Vazirmatn',sans-serif;
+  cursor:pointer;
+}
+
+.vote-panel{
+  margin-top:32px;
+  padding:19px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+}
+
+.vote-title{
+  font-size:19px;
+  font-weight:900;
+  margin:0 0 5px;
+}
+
+.vote-subtitle{
+  font-size:12px;
+  color:var(--muted);
+  margin-bottom:20px;
+  line-height:2;
+}
+
+.vote-field{
+  margin-bottom:15px;
+}
+
+.vote-field label{
+  display:block;
+  font-size:13px;
+  font-weight:700;
+  margin-bottom:8px;
+}
+
+.vote-field select{
+  width:100%;
+  padding:13px;
+  border-radius:10px;
+  background:var(--panel2);
+  color:white;
+  border:1px solid var(--line);
+  font:13px 'Vazirmatn',sans-serif;
+  outline:none;
+}
+
+.vote-field select:focus{
+  border-color:var(--red);
+}
+
+.first-label{color:var(--gold)}
+.second-label{color:#d4d4dc}
+.third-label{color:#e5a078}
+
+.vote-button{
+  width:100%;
+  padding:15px;
+  border:0;
+  border-radius:11px;
+  background:var(--red);
+  color:white;
+  font:800 14px 'Vazirmatn',sans-serif;
+  cursor:pointer;
+  margin-top:5px;
+}
+
+.vote-button:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+}
+
+.vote-message{
+  margin-top:13px;
+  padding:12px;
+  border-radius:10px;
+  background:var(--panel2);
+  color:var(--muted);
+  font-size:12px;
+  line-height:2;
+  text-align:center;
+  display:none;
+}
+
+.vote-message.show{display:block}
+.vote-message.error{color:#ff8294}
+.vote-message.success{color:var(--green)}
+
+footer{
+  text-align:center;
+  color:#555563;
+  font:10px Arial,sans-serif;
+  letter-spacing:2px;
+  margin-top:42px;
+}
+
+@media(max-width:420px){
+  .tab{font-size:9px}
+  .container{padding-left:12px;padding-right:12px}
+  .vote-panel{padding:15px}
+}
 </style>
 </head>
+
 <body>
 <div class="container">
+
 <header>
   <div class="logo">RAP<span>RANK</span></div>
   <div class="tagline">THE PEOPLE DECIDE</div>
-  <div class="status"><span class="dot"></span><span id="status">CONNECTING TO RAPRANK</span></div>
+  <div class="status">
+    <span class="dot"></span>
+    <span id="status">CONNECTING TO RAPRANK</span>
+  </div>
 </header>
 
 <nav class="tabs">
@@ -68,21 +342,69 @@ footer{text-align:center;color:#555563;font:10px Arial,sans-serif;letter-spacing
   <span class="count" id="count">در حال دریافت اطلاعات...</span>
 </div>
 
-<input class="search" id="search" type="search" placeholder="جست‌وجوی نام هنرمند..." autocomplete="off">
+<input
+  class="search"
+  id="search"
+  type="search"
+  placeholder="جست‌وجوی نام هنرمند..."
+  autocomplete="off"
+>
 
 <div id="list" class="list">
   <div class="message">در حال بارگذاری رتبه‌بندی...</div>
 </div>
 
 <div class="actions">
-  <button class="more" id="more" hidden>مشاهده همه هنرمندان</button>
+  <button class="more" id="more" hidden>
+    مشاهده همه هنرمندان
+  </button>
 </div>
 
+<section class="vote-panel">
+
+  <h2 class="vote-title">CAST YOUR VOTE</h2>
+
+  <div class="vote-subtitle">
+    سه هنرمند برتر خودت را انتخاب کن.
+    انتخاب اول ۳ امتیاز، انتخاب دوم ۲ امتیاز و انتخاب سوم ۱ امتیاز می‌گیرد.
+  </div>
+
+  <div class="vote-field">
+    <label class="first-label">🥇 انتخاب اول — ۳ امتیاز</label>
+    <select id="first">
+      <option value="">در حال دریافت هنرمندان...</option>
+    </select>
+  </div>
+
+  <div class="vote-field">
+    <label class="second-label">🥈 انتخاب دوم — ۲ امتیاز</label>
+    <select id="second">
+      <option value="">در حال دریافت هنرمندان...</option>
+    </select>
+  </div>
+
+  <div class="vote-field">
+    <label class="third-label">🥉 انتخاب سوم — ۱ امتیاز</label>
+    <select id="third">
+      <option value="">در حال دریافت هنرمندان...</option>
+    </select>
+  </div>
+
+  <button class="vote-button" id="voteButton" disabled>
+    SUBMIT MY VOTE
+  </button>
+
+  <div class="vote-message" id="voteMessage"></div>
+
+</section>
+
 <footer>RAPRANK © THE PEOPLE DECIDE</footer>
+
 </div>
 
 <script>
 const API = "https://gentle-shape-be15.armnadalies.workers.dev";
+
 const categories = {
   hottest: {title:"🔥 HOTTEST"},
   legendary: {title:"👑 LEGENDARY"},
@@ -91,7 +413,13 @@ const categories = {
 
 let currentCategory = "hottest";
 let currentData = [];
+let rappers = [];
 let showAll = false;
+let sendingVote = false;
+
+const tg = window.Telegram && window.Telegram.WebApp
+  ? window.Telegram.WebApp
+  : null;
 
 const list = document.getElementById("list");
 const statusText = document.getElementById("status");
@@ -100,6 +428,37 @@ const heading = document.getElementById("heading");
 const search = document.getElementById("search");
 const moreButton = document.getElementById("more");
 
+const firstSelect = document.getElementById("first");
+const secondSelect = document.getElementById("second");
+const thirdSelect = document.getElementById("third");
+const voteButton = document.getElementById("voteButton");
+const voteMessage = document.getElementById("voteMessage");
+
+if (tg) {
+  tg.ready();
+  tg.expand();
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+  })[char]);
+}
+
+function showVoteMessage(message, type) {
+  voteMessage.textContent = message;
+  voteMessage.className = "vote-message show " + (type || "");
+}
+
+function hideVoteMessage() {
+  voteMessage.textContent = "";
+  voteMessage.className = "vote-message";
+}
+
 function render() {
   const query = search.value.trim().toLowerCase();
 
@@ -107,14 +466,22 @@ function render() {
     String(item.rapper_name || "").toLowerCase().includes(query)
   );
 
-  const visible = showAll || query ? filtered : filtered.slice(0, 10);
+  const visible = showAll || query
+    ? filtered
+    : filtered.slice(0, 10);
 
   countText.textContent = `${filtered.length} هنرمند`;
-  moreButton.hidden = query.length > 0 || filtered.length <= 10;
-  moreButton.textContent = showAll ? "نمایش ۱۰ نفر برتر" : "مشاهده همه هنرمندان";
+
+  moreButton.hidden =
+    query.length > 0 || filtered.length <= 10;
+
+  moreButton.textContent = showAll
+    ? "نمایش ۱۰ نفر برتر"
+    : "مشاهده همه هنرمندان";
 
   if (!visible.length) {
-    list.innerHTML = '<div class="empty">هنرمندی با این نام پیدا نشد.</div>';
+    list.innerHTML =
+      '<div class="empty">هنرمندی با این نام پیدا نشد.</div>';
     return;
   }
 
@@ -130,24 +497,24 @@ function render() {
   `).join("");
 }
 
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;",
-    '"':"&quot;", "'":"&#039;"
-  })[char]);
-}
-
 async function loadCategory(category) {
   currentCategory = category;
   showAll = false;
+
   heading.textContent = categories[category].title;
   search.value = "";
-  list.innerHTML = '<div class="message">در حال دریافت اطلاعات...</div>';
+
+  list.innerHTML =
+    '<div class="message">در حال دریافت اطلاعات...</div>';
+
   countText.textContent = "در حال بارگذاری...";
   moreButton.hidden = true;
 
   document.querySelectorAll(".tab").forEach(button => {
-    button.classList.toggle("active", button.dataset.category === category);
+    button.classList.toggle(
+      "active",
+      button.dataset.category === category
+    );
   });
 
   try {
@@ -156,7 +523,9 @@ async function loadCategory(category) {
       {cache:"no-store"}
     );
 
-    if (!response.ok) throw new Error("API response error");
+    if (!response.ok) {
+      throw new Error("API response error");
+    }
 
     const result = await response.json();
 
@@ -174,14 +543,183 @@ async function loadCategory(category) {
 
   } catch (error) {
     statusText.textContent = "CONNECTION ERROR";
+
     list.innerHTML =
       '<div class="empty">ارتباط با سرور برقرار نشد. چند لحظه بعد دوباره تلاش کن.</div>';
+
     countText.textContent = "خطا در دریافت اطلاعات";
   }
 }
 
+async function loadRappers() {
+  try {
+    const response = await fetch(
+      `${API}/api/rappers`,
+      {cache:"no-store"}
+    );
+
+    if (!response.ok) {
+      throw new Error("Rappers API error");
+    }
+
+    const result = await response.json();
+
+    if (!result.success || !Array.isArray(result.rappers)) {
+      throw new Error("Invalid rappers data");
+    }
+
+    rappers = result.rappers;
+
+    populateSelects();
+
+    if (tg && tg.initData) {
+      voteButton.disabled = false;
+      showVoteMessage(
+        "حساب تلگرام شناسایی شد. می‌توانی رأی بدهی.",
+        "success"
+      );
+    } else {
+      voteButton.disabled = true;
+      showVoteMessage(
+        "برای ثبت رأی باید RAPRANK را از طریق ربات تلگرام باز کنی.",
+        "error"
+      );
+    }
+
+  } catch (error) {
+    firstSelect.innerHTML =
+      '<option value="">خطا در دریافت هنرمندان</option>';
+
+    secondSelect.innerHTML =
+      '<option value="">خطا در دریافت هنرمندان</option>';
+
+    thirdSelect.innerHTML =
+      '<option value="">خطا در دریافت هنرمندان</option>';
+
+    showVoteMessage(
+      "دریافت فهرست هنرمندان ناموفق بود. صفحه را دوباره بارگذاری کن.",
+      "error"
+    );
+  }
+}
+
+function populateSelects() {
+  const options = [
+    '<option value="">انتخاب هنرمند...</option>',
+    ...rappers.map(rapper =>
+      `<option value="${escapeHTML(rapper.id)}">${escapeHTML(rapper.name)}</option>`
+    )
+  ].join("");
+
+  firstSelect.innerHTML = options;
+  secondSelect.innerHTML = options;
+  thirdSelect.innerHTML = options;
+}
+
+function validateSelections() {
+  const first = firstSelect.value;
+  const second = secondSelect.value;
+  const third = thirdSelect.value;
+
+  if (!first || !second || !third) {
+    return "لطفاً هر سه هنرمند را انتخاب کن.";
+  }
+
+  if (new Set([first, second, third]).size !== 3) {
+    return "هر هنرمند فقط می‌تواند یک بار انتخاب شود.";
+  }
+
+  return null;
+}
+
+[firstSelect, secondSelect, thirdSelect].forEach(select => {
+  select.addEventListener("change", () => {
+    hideVoteMessage();
+
+    if (!validateSelections()) {
+      voteButton.disabled = !tg || !tg.initData || sendingVote;
+    } else {
+      voteButton.disabled = !tg || !tg.initData || sendingVote;
+    }
+  });
+});
+
+async function submitVote() {
+  if (sendingVote) return;
+
+  if (!tg || !tg.initData) {
+    showVoteMessage(
+      "احراز هویت تلگرام انجام نشده است. برنامه را از داخل ربات باز کن.",
+      "error"
+    );
+    return;
+  }
+
+  const validationError = validateSelections();
+
+  if (validationError) {
+    showVoteMessage(validationError, "error");
+    return;
+  }
+
+  sendingVote = true;
+  voteButton.disabled = true;
+  voteButton.textContent = "SENDING VOTE...";
+
+  hideVoteMessage();
+
+  try {
+    const response = await fetch(`${API}/api/vote`, {
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "X-Telegram-Init-Data":tg.initData
+      },
+      body:JSON.stringify({
+        category_id:currentCategory,
+        first_rapper_id:firstSelect.value,
+        second_rapper_id:secondSelect.value,
+        third_rapper_id:thirdSelect.value
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(
+        result.error || "ثبت رأی ناموفق بود."
+      );
+    }
+
+    showVoteMessage(
+      "رأی تو با موفقیت ثبت شد! رتبه‌بندی در حال به‌روزرسانی است.",
+      "success"
+    );
+
+    await loadCategory(currentCategory);
+
+    if (tg && tg.HapticFeedback) {
+      tg.HapticFeedback.notificationOccurred("success");
+    }
+
+  } catch (error) {
+    showVoteMessage(
+      "خطا در ثبت رأی: " + error.message,
+      "error"
+    );
+
+  } finally {
+    sendingVote = false;
+    voteButton.textContent = "SUBMIT MY VOTE";
+    voteButton.disabled = !tg || !tg.initData;
+  }
+}
+
 document.querySelectorAll(".tab").forEach(button => {
-  button.addEventListener("click", () => loadCategory(button.dataset.category));
+  button.addEventListener("click", () => {
+    loadCategory(button.dataset.category);
+    hideVoteMessage();
+  });
 });
 
 search.addEventListener("input", render);
@@ -191,7 +729,11 @@ moreButton.addEventListener("click", () => {
   render();
 });
 
+voteButton.addEventListener("click", submitVote);
+
 loadCategory("hottest");
+loadRappers();
 </script>
+
 </body>
 </html>
