@@ -1,168 +1,197 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101014">
-<title>RAPRANK | The People Decide</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-
+<meta name="theme-color" content="#09090d">
+<title>RAPRANK — THE PEOPLE DECIDE</title>
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  --bg:#09090d; --panel:#13131b; --panel2:#1b1b25;
+  --text:#f5f5f7; --muted:#858593; --line:#292936;
+  --red:#ff3d5a; --gold:#f6c453; --purple:#a78bfa;
+}
 *{box-sizing:border-box}
-body{
- margin:0;background:#101014;color:#fff;
- font-family:Arial,sans-serif;
- padding:25px 18px 45px;
-}
-header{margin:12px 0 30px}
-.logo{font-size:35px;font-weight:900;letter-spacing:-2px}
-.logo span{color:#ff394d}
-.tagline{color:#888;font-size:12px;letter-spacing:3px;margin-top:7px}
-h2{font-size:25px;margin-bottom:8px}
-.sub{color:#85858e;font-size:14px}
-.tabs{display:flex;gap:9px;margin:25px 0;overflow-x:auto}
-.tab{
- border:1px solid #303039;background:#19191f;
- color:#aaa;padding:13px 15px;border-radius:12px;
- font-weight:bold;white-space:nowrap;cursor:pointer
-}
-.tab.active{background:#ff394d;color:white;border-color:#ff394d}
-.info{
- background:#19191f;border:1px solid #303039;
- padding:16px;border-radius:15px;margin-bottom:18px;
- color:#aaa;font-size:13px;line-height:1.6
-}
-.info strong{color:#fff}
-.artist{
- display:flex;align-items:center;gap:13px;
- background:#19191f;border:1px solid #292930;
- border-radius:14px;padding:13px;margin:10px 0;
- cursor:pointer;transition:.15s
-}
-.artist.selected{border:1px solid #ff394d;background:#25191d}
-.number{
- width:35px;height:35px;border-radius:10px;
- background:#292930;display:grid;place-items:center;
- color:#aaa;font-weight:bold
-}
-.artist.selected .number{background:#ff394d;color:white}
-.name{font-weight:bold;flex:1}
-.points{font-size:12px;color:#888}
-.check{font-size:19px;color:#ff394d}
-.footer{
- position:sticky;bottom:10px;background:#101014;
- padding-top:14px
-}
-.vote{
- width:100%;border:0;border-radius:13px;
- padding:17px;background:#ff394d;color:white;
- font-size:16px;font-weight:bold;cursor:pointer
-}
-.vote:disabled{background:#393940;color:#888;cursor:not-allowed}
-.status{text-align:center;color:#888;font-size:12px;margin:12px}
-.toast{text-align:center;color:#ff6574;font-size:13px;min-height:20px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Vazirmatn',Arial,sans-serif}
+.container{max-width:760px;margin:auto;padding:26px 18px 60px}
+header{text-align:center;padding:24px 0 30px}
+.logo{font-family:Arial,sans-serif;font-size:clamp(38px,9vw,62px);font-weight:900;letter-spacing:3px}
+.logo span{color:var(--red)}
+.tagline{font:700 11px Arial,sans-serif;letter-spacing:5px;color:var(--muted);margin-top:7px}
+.status{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:7px 12px;border:1px solid var(--line);border-radius:30px;color:var(--muted);font-size:11px}
+.dot{width:7px;height:7px;border-radius:50%;background:#32d583}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 22px}
+.tab{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--muted);padding:14px 5px;font:800 11px Arial,sans-serif;cursor:pointer}
+.tab.active{background:#25131a;border-color:var(--red);color:#fff}
+.tab[data-category="legendary"].active{background:#251f12;border-color:var(--gold)}
+.tab[data-category="disliked"].active{background:#20172d;border-color:var(--purple)}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 14px}
+.section-head h2{font-size:18px;margin:0;font-weight:800}
+.count{font-size:11px;color:var(--muted)}
+.search{width:100%;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:white;font:14px 'Vazirmatn',sans-serif;outline:none;margin-bottom:12px}
+.search:focus{border-color:#777}
+.list{display:flex;flex-direction:column;gap:9px}
+.rapper{display:flex;align-items:center;gap:13px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px 15px;min-height:68px}
+.rank{width:31px;height:31px;display:grid;place-items:center;border-radius:9px;background:var(--panel2);color:var(--muted);font:800 13px Arial,sans-serif;flex-shrink:0}
+.rapper:nth-child(1) .rank{background:#3a2d12;color:var(--gold)}
+.rapper:nth-child(2) .rank{background:#292936;color:#d4d4dc}
+.rapper:nth-child(3) .rank{background:#39231b;color:#e5a078}
+.name{font-weight:700;font-size:14px;flex:1;min-width:0}
+.points{font:800 15px Arial,sans-serif;white-space:nowrap}
+.points small{display:block;color:var(--muted);font:10px 'Vazirmatn',sans-serif;text-align:left;margin-top:3px}
+.empty,.message{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:13px}
+.actions{text-align:center;margin-top:18px}
+.more{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 22px;font:600 12px 'Vazirmatn',sans-serif;cursor:pointer}
+footer{text-align:center;color:#555563;font:10px Arial,sans-serif;letter-spacing:2px;margin-top:42px}
+@media(max-width:420px){.tab{font-size:9px}.container{padding-left:12px;padding-right:12px}}
 </style>
 </head>
-
 <body>
+<div class="container">
 <header>
- <div class="logo">RAP<span>RANK</span></div>
- <div class="tagline">THE PEOPLE DECIDE</div>
+  <div class="logo">RAP<span>RANK</span></div>
+  <div class="tagline">THE PEOPLE DECIDE</div>
+  <div class="status"><span class="dot"></span><span id="status">CONNECTING TO RAPRANK</span></div>
 </header>
 
-<h2 id="categoryTitle">HOTTEST 🔥</h2>
-<div class="sub" id="categoryDesc">The hottest rappers right now.</div>
+<nav class="tabs">
+  <button class="tab active" data-category="hottest">🔥 HOTTEST</button>
+  <button class="tab" data-category="legendary">👑 LEGENDARY</button>
+  <button class="tab" data-category="disliked">💀 MOST DISLIKED</button>
+</nav>
 
-<div class="tabs">
- <button class="tab active" onclick="changeCategory(0)">🔥 HOTTEST</button>
- <button class="tab" onclick="changeCategory(1)">👑 LEGENDARY</button>
- <button class="tab" onclick="changeCategory(2)">💀 MOST DISLIKED</button>
+<div class="section-head">
+  <h2 id="heading">🔥 HOTTEST</h2>
+  <span class="count" id="count">در حال دریافت اطلاعات...</span>
 </div>
 
-<div class="info">
- <strong>YOUR VOICE MATTERS.</strong><br>
- Choose your top 3 rappers. Your first choice gets
- <strong>3 points</strong>, second gets <strong>2</strong>,
- and third gets <strong>1 point</strong>.
+<input class="search" id="search" type="search" placeholder="جست‌وجوی نام هنرمند..." autocomplete="off">
+
+<div id="list" class="list">
+  <div class="message">در حال بارگذاری رتبه‌بندی...</div>
 </div>
 
-<div id="artists"></div>
+<div class="actions">
+  <button class="more" id="more" hidden>مشاهده همه هنرمندان</button>
+</div>
 
-<div class="footer">
- <div class="status" id="status">0 / 3 selected</div>
- <button class="vote" id="voteButton" disabled onclick="submitVote()">
- SELECT 3 RAPPERS
- </button>
- <div class="toast" id="message"></div>
+<footer>RAPRANK © THE PEOPLE DECIDE</footer>
 </div>
 
 <script>
-const tg = window.Telegram?.WebApp;
-if(tg){tg.ready();tg.expand();}
+const API = "https://gentle-shape-be15.armnadalies.workers.dev";
+const categories = {
+  hottest: {title:"🔥 HOTTEST"},
+  legendary: {title:"👑 LEGENDARY"},
+  disliked: {title:"💀 MOST DISLIKED"}
+};
 
-const categories=[
- {title:"HOTTEST 🔥",desc:"The hottest rappers right now."},
- {title:"LEGENDARY 👑",desc:"The legends of Persian rap."},
- {title:"MOST DISLIKED 💀",desc:"The most disliked rappers."}
-];
+let currentCategory = "hottest";
+let currentData = [];
+let showAll = false;
 
-const rappers=[
- ["Rapper 01","Rapper 02","Rapper 03","Rapper 04","Rapper 05","Rapper 06","Rapper 07","Rapper 08","Rapper 09","Rapper 10"],
- ["Legend 01","Legend 02","Legend 03","Legend 04","Legend 05","Legend 06","Legend 07","Legend 08","Legend 09","Legend 10"],
- ["Rapper 01","Rapper 02","Rapper 03","Rapper 04","Rapper 05","Rapper 06","Rapper 07","Rapper 08","Rapper 09","Rapper 10"]
-];
+const list = document.getElementById("list");
+const statusText = document.getElementById("status");
+const countText = document.getElementById("count");
+const heading = document.getElementById("heading");
+const search = document.getElementById("search");
+const moreButton = document.getElementById("more");
 
-let category=0;
-let selected=[];
+function render() {
+  const query = search.value.trim().toLowerCase();
 
-function changeCategory(index){
- category=index;
- selected=[];
- document.querySelectorAll(".tab").forEach((b,i)=>
- b.classList.toggle("active",i===index));
- document.getElementById("categoryTitle").textContent=categories[index].title;
- document.getElementById("categoryDesc").textContent=categories[index].desc;
- document.getElementById("message").textContent="";
- render();
+  const filtered = currentData.filter(item =>
+    String(item.rapper_name || "").toLowerCase().includes(query)
+  );
+
+  const visible = showAll || query ? filtered : filtered.slice(0, 10);
+
+  countText.textContent = `${filtered.length} هنرمند`;
+  moreButton.hidden = query.length > 0 || filtered.length <= 10;
+  moreButton.textContent = showAll ? "نمایش ۱۰ نفر برتر" : "مشاهده همه هنرمندان";
+
+  if (!visible.length) {
+    list.innerHTML = '<div class="empty">هنرمندی با این نام پیدا نشد.</div>';
+    return;
+  }
+
+  list.innerHTML = visible.map((rapper, index) => `
+    <div class="rapper">
+      <div class="rank">${index + 1}</div>
+      <div class="name">${escapeHTML(rapper.rapper_name)}</div>
+      <div class="points">
+        ${Number(rapper.total_points || 0).toLocaleString("en-US")}
+        <small>امتیاز</small>
+      </div>
+    </div>
+  `).join("");
 }
 
-function render(){
- const area=document.getElementById("artists");
- area.innerHTML="";
- rappers[category].forEach((name,index)=>{
- const position=selected.indexOf(index);
- const points=position===0?"3 POINTS":position===1?"2 POINTS":position===2?"1 POINT":"";
- const item=document.createElement("div");
- item.className="artist"+(position!==-1?" selected":"");
- item.onclick=()=>toggle(index);
- item.innerHTML=`
- <div class="number">${position===-1?String(index+1).padStart(2,"0"):position+1}</div>
- <div class="name">${name}</div>
- <div class="points">${points}</div>
- <div class="check">${position===-1?"+":"✓"}</div>`;
- area.appendChild(item);
- });
- document.getElementById("status").textContent=selected.length+" / 3 selected";
- const button=document.getElementById("voteButton");
- button.disabled=selected.length!==3;
- button.textContent=selected.length===3?"CONFIRM YOUR VOTE":"SELECT 3 RAPPERS";
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#039;"
+  })[char]);
 }
 
-function toggle(index){
- const position=selected.indexOf(index);
- if(position!==-1) selected.splice(position,1);
- else if(selected.length<3) selected.push(index);
- document.getElementById("message").textContent="";
- render();
+async function loadCategory(category) {
+  currentCategory = category;
+  showAll = false;
+  heading.textContent = categories[category].title;
+  search.value = "";
+  list.innerHTML = '<div class="message">در حال دریافت اطلاعات...</div>';
+  countText.textContent = "در حال بارگذاری...";
+  moreButton.hidden = true;
+
+  document.querySelectorAll(".tab").forEach(button => {
+    button.classList.toggle("active", button.dataset.category === category);
+  });
+
+  try {
+    const response = await fetch(
+      `${API}/api/leaderboard?category=${encodeURIComponent(category)}`,
+      {cache:"no-store"}
+    );
+
+    if (!response.ok) throw new Error("API response error");
+
+    const result = await response.json();
+
+    if (!result.success || !Array.isArray(result.leaderboard)) {
+      throw new Error("Invalid API data");
+    }
+
+    currentData = result.leaderboard.sort((a,b) =>
+      Number(b.total_points || 0) - Number(a.total_points || 0) ||
+      String(a.rapper_name).localeCompare(String(b.rapper_name), "fa")
+    );
+
+    statusText.textContent = "LIVE DATA CONNECTED";
+    render();
+
+  } catch (error) {
+    statusText.textContent = "CONNECTION ERROR";
+    list.innerHTML =
+      '<div class="empty">ارتباط با سرور برقرار نشد. چند لحظه بعد دوباره تلاش کن.</div>';
+    countText.textContent = "خطا در دریافت اطلاعات";
+  }
 }
 
-function submitVote(){
- if(selected.length!==3)return;
- document.getElementById("message").textContent=
- "Selection ready: "+selected.map((n,i)=>rappers[category][n]+" ("+(3-i)+" pts)").join(" • ");
-}
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", () => loadCategory(button.dataset.category));
+});
 
-render();
+search.addEventListener("input", render);
+
+moreButton.addEventListener("click", () => {
+  showAll = !showAll;
+  render();
+});
+
+loadCategory("hottest");
 </script>
 </body>
 </html>
