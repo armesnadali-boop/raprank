@@ -293,7 +293,7 @@ header{
 }
 
 .vote-field select:disabled{
-  opacity:.45;
+  opacity:.4;
   cursor:not-allowed;
 }
 
@@ -336,7 +336,7 @@ header{
 
 .cooldown-message{
   margin-top:15px;
-  padding:17px 12px;
+  padding:18px 12px;
   border-radius:12px;
   border:1px solid rgba(255,61,90,.35);
   background:rgba(255,61,90,.07);
@@ -348,9 +348,9 @@ header{
 
 .cooldown-title{
   color:#ff8294;
-  font-size:13px;
+  font-size:14px;
   font-weight:800;
-  margin-bottom:8px;
+  margin-bottom:9px;
 }
 
 .cooldown-description{
@@ -361,10 +361,10 @@ header{
 
 .cooldown-timer{
   direction:ltr;
-  font:900 27px Arial,sans-serif;
+  font:900 29px Arial,sans-serif;
   letter-spacing:3px;
   color:#fff;
-  margin:12px 0 4px;
+  margin:13px 0 5px;
 }
 
 .cooldown-caption{
@@ -481,8 +481,10 @@ footer{
     <div class="cooldown-description">
       برای ثبت رأی جدید باید تا پایان زمان زیر صبر کنی.
     </div>
-    <div class="cooldown-timer" id="cooldownTimer">00:00:00</div>
-    <div class="cooldown-caption">زمان باقی‌مانده تا رأی بعدی</div>
+    <div class="cooldown-timer" id="cooldownTimer">--:--:--</div>
+    <div class="cooldown-caption" id="cooldownCaption">
+      زمان باقی‌مانده تا رأی بعدی
+    </div>
   </div>
 
 </section>
@@ -506,6 +508,7 @@ let rappers = [];
 let showAll = false;
 let sendingVote = false;
 let cooldowns = {};
+let cooldownNotice = false;
 
 const tg = window.Telegram && window.Telegram.WebApp
   ? window.Telegram.WebApp
@@ -526,27 +529,27 @@ const voteButton = document.getElementById("voteButton");
 const voteMessage = document.getElementById("voteMessage");
 const cooldownMessage = document.getElementById("cooldownMessage");
 const cooldownTimer = document.getElementById("cooldownTimer");
+const cooldownCaption = document.getElementById("cooldownCaption");
 
 if (tg) {
   tg.ready();
   tg.expand();
 }
 
-/* Cooldown storage is only for display.
-   The server remains the authority for voting permissions. */
-
 function getStorageKey() {
-  const telegramId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user
-    ? tg.initDataUnsafe.user.id
-    : "guest";
+  const telegramId =
+    tg && tg.initDataUnsafe && tg.initDataUnsafe.user
+      ? tg.initDataUnsafe.user.id
+      : "guest";
 
   return "raprank_cooldowns_" + telegramId;
 }
 
 function loadStoredCooldowns() {
   try {
-    const saved = localStorage.getItem(getStorageKey());
-    cooldowns = saved ? JSON.parse(saved) : {};
+    cooldowns = JSON.parse(
+      localStorage.getItem(getStorageKey()) || "{}"
+    );
   } catch (error) {
     cooldowns = {};
   }
@@ -554,37 +557,22 @@ function loadStoredCooldowns() {
 
 function saveCooldowns() {
   try {
-    localStorage.setItem(getStorageKey(), JSON.stringify(cooldowns));
-  } catch (error) {
-    // Server-side cooldown still works if browser storage is unavailable.
-  }
-}
-
-function setCooldown(category, result) {
-  let deadline = 0;
-
-  if (result.retry_at) {
-    const parsed = Date.parse(result.retry_at);
-    if (!Number.isNaN(parsed)) {
-      deadline = parsed;
-    }
-  }
-
-  if (!deadline && Number(result.remaining_seconds) > 0) {
-    deadline = Date.now() + Number(result.remaining_seconds) * 1000;
-  }
-
-  if (deadline > Date.now()) {
-    cooldowns[category] = deadline;
-    saveCooldowns();
-  }
-
-  updateCooldownUI();
+    localStorage.setItem(
+      getStorageKey(),
+      JSON.stringify(cooldowns)
+    );
+  } catch (error) {}
 }
 
 function getRemainingSeconds(category) {
   const deadline = Number(cooldowns[category] || 0);
-  return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+
+  if (!deadline) return 0;
+
+  return Math.max(
+    0,
+    Math.ceil((deadline - Date.now()) / 1000)
+  );
 }
 
 function formatTime(seconds) {
@@ -599,17 +587,69 @@ function formatTime(seconds) {
   ].join(":");
 }
 
+function extractCooldownData(result) {
+  const data = result && result.data && typeof result.data === "object"
+    ? result.data
+    : result;
+
+  const retryAt =
+    data.retry_at ||
+    data.retryAt ||
+    data.next_vote_at ||
+    data.nextVoteAt ||
+    null;
+
+  const remaining =
+    Number(
+      data.remaining_seconds ??
+      data.remainingSeconds ??
+      data.retry_after ??
+      data.retryAfter ??
+      0
+    );
+
+  let deadline = 0;
+
+  if (retryAt) {
+    const parsed = Date.parse(retryAt);
+
+    if (!Number.isNaN(parsed)) {
+      deadline = parsed;
+    }
+  }
+
+  if (!deadline && remaining > 0) {
+    deadline = Date.now() + remaining * 1000;
+  }
+
+  return {deadline, remaining};
+}
+
+function setCooldown(category, result) {
+  const info = extractCooldownData(result);
+
+  if (info.deadline > Date.now()) {
+    cooldowns[category] = info.deadline;
+    saveCooldowns();
+  } else {
+    // The server confirmed the cooldown, but supplied no usable
+    // timestamp. Show the restriction without inventing a timer.
+    cooldownNotice = true;
+  }
+
+  updateCooldownUI();
+}
+
 function updateVoteButtonState() {
   const coolingDown = getRemainingSeconds(currentCategory) > 0;
   const valid = !validateSelections();
 
-  const canVote =
-    !!(tg && tg.initData) &&
-    !sendingVote &&
-    !coolingDown &&
-    valid;
-
-  voteButton.disabled = !canVote;
+  voteButton.disabled =
+    !tg ||
+    !tg.initData ||
+    sendingVote ||
+    coolingDown ||
+    !valid;
 
   [firstSelect, secondSelect, thirdSelect].forEach(select => {
     select.disabled = coolingDown || sendingVote;
@@ -622,6 +662,7 @@ function updateCooldownUI() {
   if (remaining > 0) {
     cooldownMessage.classList.add("show");
     cooldownTimer.textContent = formatTime(remaining);
+    cooldownCaption.textContent = "زمان باقی‌مانده تا رأی بعدی";
 
     voteMessage.className = "vote-message";
     voteMessage.textContent = "";
@@ -636,9 +677,29 @@ function updateCooldownUI() {
   }
 
   cooldownMessage.classList.remove("show");
-  cooldownTimer.textContent = "00:00:00";
+  cooldownTimer.textContent = "--:--:--";
 
   updateVoteButtonState();
+}
+
+function showCooldownWithoutTimer() {
+  cooldownMessage.classList.add("show");
+  cooldownTimer.textContent = "";
+  cooldownCaption.textContent =
+    "امکان ثبت رأی مجدد پس از پایان ۲۴ ساعت فراهم می‌شود.";
+
+  document.querySelectorAll(
+    "#first, #second, #third"
+  ).forEach(select => {
+    select.disabled = true;
+  });
+
+  voteButton.disabled = true;
+
+  voteMessage.textContent =
+    "شما قبلاً در این لیگ رأی داده‌اید. ثبت رأی مجدد فعلاً امکان‌پذیر نیست.";
+
+  voteMessage.className = "vote-message show error";
 }
 
 function escapeHTML(value) {
@@ -702,6 +763,7 @@ function render() {
 async function loadCategory(category) {
   currentCategory = category;
   showAll = false;
+  cooldownNotice = false;
 
   heading.textContent = categories[category].title;
   voteLeagueTitle.textContent = categories[category].title;
@@ -780,7 +842,7 @@ async function loadRappers() {
 
     if (tg && tg.initData) {
       showVoteMessage(
-        "حساب تلگرام شناسایی شد. می‌توانی رأی بدهی.",
+        "حساب تلگرام شناسایی شد.",
         "success"
       );
     } else {
@@ -898,11 +960,33 @@ async function submitVote() {
 
     const result = await response.json();
 
-    if (
+    const errorCode = String(
+      result.error ||
+      result.details ||
+      result.code ||
+      result.message ||
+      ""
+    );
+
+    const isCooldown =
       response.status === 429 ||
-      result.error === "VOTE_COOLDOWN"
-    ) {
+      errorCode.includes("VOTE_COOLDOWN") ||
+      (
+        result.success === false &&
+        errorCode.toUpperCase().includes("COOLDOWN")
+      );
+
+    if (isCooldown) {
       setCooldown(submittedCategory, result);
+
+      if (getRemainingSeconds(submittedCategory) > 0) {
+        showVoteMessage(
+          "شما قبلاً در این لیگ رأی داده‌اید. زمان باقی‌مانده در پایین نمایش داده می‌شود.",
+          "error"
+        );
+      } else {
+        showCooldownWithoutTimer();
+      }
 
       if (tg && tg.HapticFeedback) {
         tg.HapticFeedback.notificationOccurred("warning");
@@ -926,7 +1010,6 @@ async function submitVote() {
       tg.HapticFeedback.notificationOccurred("success");
     }
 
-    // Refresh leaderboard without keeping the vote button busy.
     loadCategory(submittedCategory);
 
   } catch (error) {
@@ -938,7 +1021,10 @@ async function submitVote() {
   } finally {
     sendingVote = false;
     voteButton.textContent = "SUBMIT MY VOTE";
-    updateCooldownUI();
+
+    if (!cooldownNotice) {
+      updateCooldownUI();
+    }
   }
 }
 
@@ -960,7 +1046,9 @@ voteButton.addEventListener("click", submitVote);
 loadStoredCooldowns();
 
 setInterval(() => {
-  updateCooldownUI();
+  if (getRemainingSeconds(currentCategory) > 0) {
+    updateCooldownUI();
+  }
 }, 1000);
 
 loadCategory("hottest");
