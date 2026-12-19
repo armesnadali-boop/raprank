@@ -687,7 +687,7 @@ async function submitVote() {
 
     if (!response.ok || !result.success) {
       throw new Error(
-        result.error || "ثبت رأی ناموفق بود."
+  result.details || result.error || "ثبت رأی ناموفق بود."
       );
     }
 
