@@ -227,8 +227,6 @@ header{
   border-radius:16px;
 }
 
-/* ACTIVE LEAGUE INDICATOR */
-
 .vote-category{
   padding:14px 15px;
   margin-bottom:20px;
@@ -294,6 +292,11 @@ header{
   border-color:var(--red);
 }
 
+.vote-field select:disabled{
+  opacity:.45;
+  cursor:not-allowed;
+}
+
 .first-label{color:var(--gold)}
 .second-label{color:#d4d4dc}
 .third-label{color:#e5a078}
@@ -311,7 +314,7 @@ header{
 }
 
 .vote-button:disabled{
-  opacity:.45;
+  opacity:.35;
   cursor:not-allowed;
 }
 
@@ -330,6 +333,44 @@ header{
 .vote-message.show{display:block}
 .vote-message.error{color:#ff8294}
 .vote-message.success{color:var(--green)}
+
+.cooldown-message{
+  margin-top:15px;
+  padding:17px 12px;
+  border-radius:12px;
+  border:1px solid rgba(255,61,90,.35);
+  background:rgba(255,61,90,.07);
+  text-align:center;
+  display:none;
+}
+
+.cooldown-message.show{display:block}
+
+.cooldown-title{
+  color:#ff8294;
+  font-size:13px;
+  font-weight:800;
+  margin-bottom:8px;
+}
+
+.cooldown-description{
+  color:var(--muted);
+  font-size:11px;
+  line-height:2;
+}
+
+.cooldown-timer{
+  direction:ltr;
+  font:900 27px Arial,sans-serif;
+  letter-spacing:3px;
+  color:#fff;
+  margin:12px 0 4px;
+}
+
+.cooldown-caption{
+  color:var(--muted);
+  font-size:10px;
+}
 
 footer{
   text-align:center;
@@ -390,7 +431,6 @@ footer{
 
 <section class="vote-panel">
 
-  <!-- ACTIVE LEAGUE DISPLAY -->
   <div class="vote-category">
     <span class="vote-category-label">
       شما در حال رأی دادن به لیگ زیر هستید:
@@ -434,6 +474,17 @@ footer{
 
   <div class="vote-message" id="voteMessage"></div>
 
+  <div class="cooldown-message" id="cooldownMessage">
+    <div class="cooldown-title">
+      رأی شما در این لیگ قبلاً ثبت شده است
+    </div>
+    <div class="cooldown-description">
+      برای ثبت رأی جدید باید تا پایان زمان زیر صبر کنی.
+    </div>
+    <div class="cooldown-timer" id="cooldownTimer">00:00:00</div>
+    <div class="cooldown-caption">زمان باقی‌مانده تا رأی بعدی</div>
+  </div>
+
 </section>
 
 <footer>RAPRANK © THE PEOPLE DECIDE</footer>
@@ -454,6 +505,7 @@ let currentData = [];
 let rappers = [];
 let showAll = false;
 let sendingVote = false;
+let cooldowns = {};
 
 const tg = window.Telegram && window.Telegram.WebApp
   ? window.Telegram.WebApp
@@ -472,10 +524,121 @@ const secondSelect = document.getElementById("second");
 const thirdSelect = document.getElementById("third");
 const voteButton = document.getElementById("voteButton");
 const voteMessage = document.getElementById("voteMessage");
+const cooldownMessage = document.getElementById("cooldownMessage");
+const cooldownTimer = document.getElementById("cooldownTimer");
 
 if (tg) {
   tg.ready();
   tg.expand();
+}
+
+/* Cooldown storage is only for display.
+   The server remains the authority for voting permissions. */
+
+function getStorageKey() {
+  const telegramId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user
+    ? tg.initDataUnsafe.user.id
+    : "guest";
+
+  return "raprank_cooldowns_" + telegramId;
+}
+
+function loadStoredCooldowns() {
+  try {
+    const saved = localStorage.getItem(getStorageKey());
+    cooldowns = saved ? JSON.parse(saved) : {};
+  } catch (error) {
+    cooldowns = {};
+  }
+}
+
+function saveCooldowns() {
+  try {
+    localStorage.setItem(getStorageKey(), JSON.stringify(cooldowns));
+  } catch (error) {
+    // Server-side cooldown still works if browser storage is unavailable.
+  }
+}
+
+function setCooldown(category, result) {
+  let deadline = 0;
+
+  if (result.retry_at) {
+    const parsed = Date.parse(result.retry_at);
+    if (!Number.isNaN(parsed)) {
+      deadline = parsed;
+    }
+  }
+
+  if (!deadline && Number(result.remaining_seconds) > 0) {
+    deadline = Date.now() + Number(result.remaining_seconds) * 1000;
+  }
+
+  if (deadline > Date.now()) {
+    cooldowns[category] = deadline;
+    saveCooldowns();
+  }
+
+  updateCooldownUI();
+}
+
+function getRemainingSeconds(category) {
+  const deadline = Number(cooldowns[category] || 0);
+  return Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+}
+
+function formatTime(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+
+  return [
+    String(hours).padStart(2, "0"),
+    String(minutes).padStart(2, "0"),
+    String(secs).padStart(2, "0")
+  ].join(":");
+}
+
+function updateVoteButtonState() {
+  const coolingDown = getRemainingSeconds(currentCategory) > 0;
+  const valid = !validateSelections();
+
+  const canVote =
+    !!(tg && tg.initData) &&
+    !sendingVote &&
+    !coolingDown &&
+    valid;
+
+  voteButton.disabled = !canVote;
+
+  [firstSelect, secondSelect, thirdSelect].forEach(select => {
+    select.disabled = coolingDown || sendingVote;
+  });
+}
+
+function updateCooldownUI() {
+  const remaining = getRemainingSeconds(currentCategory);
+
+  if (remaining > 0) {
+    cooldownMessage.classList.add("show");
+    cooldownTimer.textContent = formatTime(remaining);
+
+    voteMessage.className = "vote-message";
+    voteMessage.textContent = "";
+
+    updateVoteButtonState();
+    return;
+  }
+
+  if (cooldowns[currentCategory]) {
+    delete cooldowns[currentCategory];
+    saveCooldowns();
+  }
+
+  cooldownMessage.classList.remove("show");
+  cooldownTimer.textContent = "00:00:00";
+
+  updateVoteButtonState();
 }
 
 function escapeHTML(value) {
@@ -541,8 +704,6 @@ async function loadCategory(category) {
   showAll = false;
 
   heading.textContent = categories[category].title;
-
-  // UPDATE THE LEAGUE NAME ABOVE THE VOTING FORM
   voteLeagueTitle.textContent = categories[category].title;
 
   search.value = "";
@@ -559,6 +720,9 @@ async function loadCategory(category) {
       button.dataset.category === category
     );
   });
+
+  hideVoteMessage();
+  updateCooldownUI();
 
   try {
     const response = await fetch(
@@ -612,22 +776,21 @@ async function loadRappers() {
     }
 
     rappers = result.rappers;
-
     populateSelects();
 
     if (tg && tg.initData) {
-      voteButton.disabled = false;
       showVoteMessage(
         "حساب تلگرام شناسایی شد. می‌توانی رأی بدهی.",
         "success"
       );
     } else {
-      voteButton.disabled = true;
       showVoteMessage(
         "برای ثبت رأی باید RAPRANK را از طریق ربات تلگرام باز کنی.",
         "error"
       );
     }
+
+    updateCooldownUI();
 
   } catch (error) {
     firstSelect.innerHTML =
@@ -677,13 +840,13 @@ function validateSelections() {
 
 [firstSelect, secondSelect, thirdSelect].forEach(select => {
   select.addEventListener("change", () => {
-    hideVoteMessage();
-
-    if (!validateSelections()) {
-      voteButton.disabled = !tg || !tg.initData || sendingVote;
-    } else {
-      voteButton.disabled = !tg || !tg.initData || sendingVote;
+    if (getRemainingSeconds(currentCategory) > 0) {
+      updateCooldownUI();
+      return;
     }
+
+    hideVoteMessage();
+    updateVoteButtonState();
   });
 });
 
@@ -698,6 +861,11 @@ async function submitVote() {
     return;
   }
 
+  if (getRemainingSeconds(currentCategory) > 0) {
+    updateCooldownUI();
+    return;
+  }
+
   const validationError = validateSelections();
 
   if (validationError) {
@@ -705,8 +873,10 @@ async function submitVote() {
     return;
   }
 
+  const submittedCategory = currentCategory;
+
   sendingVote = true;
-  voteButton.disabled = true;
+  updateVoteButtonState();
   voteButton.textContent = "SENDING VOTE...";
 
   hideVoteMessage();
@@ -719,7 +889,7 @@ async function submitVote() {
         "X-Telegram-Init-Data":tg.initData
       },
       body:JSON.stringify({
-        category_id:currentCategory,
+        category_id:submittedCategory,
         first_rapper_id:firstSelect.value,
         second_rapper_id:secondSelect.value,
         third_rapper_id:thirdSelect.value
@@ -728,6 +898,19 @@ async function submitVote() {
 
     const result = await response.json();
 
+    if (
+      response.status === 429 ||
+      result.error === "VOTE_COOLDOWN"
+    ) {
+      setCooldown(submittedCategory, result);
+
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.notificationOccurred("warning");
+      }
+
+      return;
+    }
+
     if (!response.ok || !result.success) {
       throw new Error(
         result.details || result.error || "ثبت رأی ناموفق بود."
@@ -735,15 +918,16 @@ async function submitVote() {
     }
 
     showVoteMessage(
-      "رأی تو با موفقیت ثبت شد! رتبه‌بندی در حال به‌روزرسانی است.",
+      "رأی تو با موفقیت ثبت شد!",
       "success"
     );
-
-    await loadCategory(currentCategory);
 
     if (tg && tg.HapticFeedback) {
       tg.HapticFeedback.notificationOccurred("success");
     }
+
+    // Refresh leaderboard without keeping the vote button busy.
+    loadCategory(submittedCategory);
 
   } catch (error) {
     showVoteMessage(
@@ -754,14 +938,13 @@ async function submitVote() {
   } finally {
     sendingVote = false;
     voteButton.textContent = "SUBMIT MY VOTE";
-    voteButton.disabled = !tg || !tg.initData;
+    updateCooldownUI();
   }
 }
 
 document.querySelectorAll(".tab").forEach(button => {
   button.addEventListener("click", () => {
     loadCategory(button.dataset.category);
-    hideVoteMessage();
   });
 });
 
@@ -773,6 +956,12 @@ moreButton.addEventListener("click", () => {
 });
 
 voteButton.addEventListener("click", submitVote);
+
+loadStoredCooldowns();
+
+setInterval(() => {
+  updateCooldownUI();
+}, 1000);
 
 loadCategory("hottest");
 loadRappers();
