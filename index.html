@@ -227,6 +227,34 @@ header{
   border-radius:16px;
 }
 
+/* ACTIVE LEAGUE INDICATOR */
+
+.vote-category{
+  padding:14px 15px;
+  margin-bottom:20px;
+  background:var(--panel2);
+  border:1px solid var(--line);
+  border-radius:12px;
+  text-align:center;
+}
+
+.vote-category-label{
+  display:block;
+  color:var(--muted);
+  font-size:11px;
+  font-weight:600;
+  margin-bottom:7px;
+}
+
+.vote-category-title{
+  display:block;
+  font-family:Arial,sans-serif;
+  font-size:21px;
+  font-weight:900;
+  direction:ltr;
+  color:var(--red);
+}
+
 .vote-title{
   font-size:19px;
   font-weight:900;
@@ -362,6 +390,16 @@ footer{
 
 <section class="vote-panel">
 
+  <!-- ACTIVE LEAGUE DISPLAY -->
+  <div class="vote-category">
+    <span class="vote-category-label">
+      شما در حال رأی دادن به لیگ زیر هستید:
+    </span>
+    <strong class="vote-category-title" id="voteLeagueTitle">
+      🔥 HOTTEST
+    </strong>
+  </div>
+
   <h2 class="vote-title">CAST YOUR VOTE</h2>
 
   <div class="vote-subtitle">
@@ -427,6 +465,7 @@ const countText = document.getElementById("count");
 const heading = document.getElementById("heading");
 const search = document.getElementById("search");
 const moreButton = document.getElementById("more");
+const voteLeagueTitle = document.getElementById("voteLeagueTitle");
 
 const firstSelect = document.getElementById("first");
 const secondSelect = document.getElementById("second");
@@ -502,6 +541,10 @@ async function loadCategory(category) {
   showAll = false;
 
   heading.textContent = categories[category].title;
+
+  // UPDATE THE LEAGUE NAME ABOVE THE VOTING FORM
+  voteLeagueTitle.textContent = categories[category].title;
+
   search.value = "";
 
   list.innerHTML =
@@ -687,7 +730,7 @@ async function submitVote() {
 
     if (!response.ok || !result.success) {
       throw new Error(
-  result.details || result.error || "ثبت رأی ناموفق بود."
+        result.details || result.error || "ثبت رأی ناموفق بود."
       );
     }
 
