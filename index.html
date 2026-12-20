@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -131,7 +130,6 @@ header{
   color:var(--muted);
 }
 
-/* Last successful leaderboard fetch */
 .last-updated{
   text-align:center;
   color:var(--muted);
@@ -558,6 +556,19 @@ if (tg) {
   tg.expand();
 }
 
+// ثبت هر بار باز شدن مینی‌اپ در آمار مدیریت RAPRANK
+// درخواست فقط با اطلاعات احراز هویت تلگرام ارسال می‌شود.
+if (tg && tg.initData) {
+  fetch(`${API}/api/analytics/app-open`, {
+    method: "POST",
+    headers: {
+      "X-Telegram-Init-Data": tg.initData
+    }
+  }).catch(() => {
+    // خطای ثبت آمار نباید مانع باز شدن یا کارکرد مینی‌اپ شود.
+  });
+}
+
 function getStorageKey() {
   const telegramId =
     tg && tg.initDataUnsafe && tg.initDataUnsafe.user
@@ -830,7 +841,6 @@ async function loadCategory(category) {
     statusText.textContent = "LIVE DATA CONNECTED";
     render();
 
-    // Show the time of the latest successful data fetch.
     const updateTime = new Date().toLocaleTimeString("fa-IR", {
       hour: "2-digit",
       minute: "2-digit",
