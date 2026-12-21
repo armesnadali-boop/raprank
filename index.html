@@ -130,6 +130,7 @@ header{
   color:var(--muted);
 }
 
+/* Last successful leaderboard fetch */
 .last-updated{
   text-align:center;
   color:var(--muted);
@@ -511,7 +512,6 @@ footer{
 <footer>RAPRANK © THE PEOPLE DECIDE</footer>
 
 </div>
-
 <script>
 const API = "https://gentle-shape-be15.armnadalies.workers.dev";
 
@@ -529,9 +529,11 @@ let sendingVote = false;
 let cooldowns = {};
 let cooldownNotice = false;
 
-const tg = window.Telegram && window.Telegram.WebApp
-  ? window.Telegram.WebApp
-  : null;
+// Telegram WebApp ممکن است در بعضی گوشی‌ها کمی دیرتر آماده شود.
+// متغیر tg قابل به‌روزرسانی است تا صفحه به مقدار اولیه null قفل نشود.
+let tg = null;
+let analyticsTracked = false;
+let lastTelegramUserId = null;
 
 const list = document.getElementById("list");
 const statusText = document.getElementById("status");
@@ -551,23 +553,77 @@ const cooldownMessage = document.getElementById("cooldownMessage");
 const cooldownTimer = document.getElementById("cooldownTimer");
 const cooldownCaption = document.getElementById("cooldownCaption");
 
-if (tg) {
-  tg.ready();
-  tg.expand();
-}
+function trackAppOpenOnce() {
+  if (!tg || !tg.initData || analyticsTracked) return;
 
-// ثبت هر بار باز شدن مینی‌اپ در آمار مدیریت RAPRANK
-// درخواست فقط با اطلاعات احراز هویت تلگرام ارسال می‌شود.
-if (tg && tg.initData) {
+  analyticsTracked = true;
   fetch(`${API}/api/analytics/app-open`, {
     method: "POST",
     headers: {
       "X-Telegram-Init-Data": tg.initData
     }
   }).catch(() => {
-    // خطای ثبت آمار نباید مانع باز شدن یا کارکرد مینی‌اپ شود.
+    // خطای ثبت آمار نباید مانع کارکرد مینی‌اپ شود.
+    analyticsTracked = false;
   });
 }
+
+function refreshTelegramWebApp() {
+  const candidate = window.Telegram && window.Telegram.WebApp
+    ? window.Telegram.WebApp
+    : null;
+
+  if (candidate) {
+    tg = candidate;
+
+    try {
+      if (typeof tg.ready === "function") tg.ready();
+      if (typeof tg.expand === "function") tg.expand();
+    } catch (error) {}
+
+    const userId = tg.initDataUnsafe && tg.initDataUnsafe.user
+      ? String(tg.initDataUnsafe.user.id)
+      : null;
+
+    if (userId && userId !== lastTelegramUserId) {
+      lastTelegramUserId = userId;
+      loadStoredCooldowns();
+    }
+
+    trackAppOpenOnce();
+  }
+
+  return !!(tg && typeof tg.initData === "string" && tg.initData.length > 0);
+}
+
+// بار اول و سپس در بازه‌های کوتاه تلاش می‌کنیم اطلاعات WebApp را دریافت کنیم.
+// رأی‌دادن تا دریافت initData معتبر همچنان غیرفعال می‌ماند.
+refreshTelegramWebApp();
+let telegramRetryCount = 0;
+const telegramRetryTimer = setInterval(() => {
+  telegramRetryCount += 1;
+  const authenticated = refreshTelegramWebApp();
+  updateVoteButtonState();
+
+  if (authenticated || telegramRetryCount >= 60) {
+    clearInterval(telegramRetryTimer);
+  }
+}, 500);
+
+window.addEventListener("focus", () => {
+  refreshTelegramWebApp();
+  updateVoteButtonState();
+});
+window.addEventListener("pageshow", () => {
+  refreshTelegramWebApp();
+  updateVoteButtonState();
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    refreshTelegramWebApp();
+    updateVoteButtonState();
+  }
+});
 
 function getStorageKey() {
   const telegramId =
@@ -672,12 +728,16 @@ function setCooldown(category, result) {
 }
 
 function updateVoteButtonState() {
+  // قبل از هر به‌روزرسانی وضعیت، WebApp را دوباره بررسی می‌کنیم.
+  refreshTelegramWebApp();
+
   const coolingDown = getRemainingSeconds(currentCategory) > 0;
   const valid = !validateSelections();
+  const telegramAuthenticated =
+    !!(tg && typeof tg.initData === "string" && tg.initData.length > 0);
 
   voteButton.disabled =
-    !tg ||
-    !tg.initData ||
+    !telegramAuthenticated ||
     sendingVote ||
     coolingDown ||
     !valid;
@@ -752,8 +812,7 @@ function hideVoteMessage() {
   voteMessage.textContent = "";
   voteMessage.className = "vote-message";
 }
-
-function render() {
+  function render() {
   const query = search.value.trim().toLowerCase();
 
   const filtered = currentData.filter(item =>
@@ -841,6 +900,7 @@ async function loadCategory(category) {
     statusText.textContent = "LIVE DATA CONNECTED";
     render();
 
+    // Show the time of the latest successful data fetch.
     const updateTime = new Date().toLocaleTimeString("fa-IR", {
       hour: "2-digit",
       minute: "2-digit",
@@ -882,14 +942,14 @@ async function loadRappers() {
     rappers = result.rappers;
     populateSelects();
 
-    if (tg && tg.initData) {
+    if (refreshTelegramWebApp()) {
       showVoteMessage(
         "حساب تلگرام شناسایی شد.",
         "success"
       );
     } else {
       showVoteMessage(
-        "برای ثبت رأی باید RAPRANK را از طریق ربات تلگرام باز کنی.",
+        "در حال دریافت اطلاعات تلگرام... اگر این پیام باقی ماند، برنامه را یک‌بار ببند و از داخل ربات باز کن.",
         "error"
       );
     }
@@ -956,6 +1016,8 @@ function validateSelections() {
 
 async function submitVote() {
   if (sendingVote) return;
+
+  refreshTelegramWebApp();
 
   if (!tg || !tg.initData) {
     showVoteMessage(
