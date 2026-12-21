@@ -318,6 +318,10 @@ function getStorageKey(){
 function loadStoredCooldowns(){
   try{
     cooldowns = JSON.parse(localStorage.getItem(getStorageKey()) || "{}");
+
+    if(!cooldowns || typeof cooldowns !== "object" || Array.isArray(cooldowns)){
+      cooldowns = {};
+    }
   }catch(error){
     cooldowns = {};
   }
@@ -406,8 +410,10 @@ function validateSelections(){
 }
 
 function updateVoteButtonState(){
+  /* ابتدا اطلاعات تلگرام و کاربر را تازه‌سازی می‌کنیم */
   refreshTelegramWebApp();
 
+  /* سپس محدودیت همان لیگ را بررسی می‌کنیم */
   const coolingDown = getRemainingSeconds(currentCategory)>0;
   const validationError = validateSelections();
 
@@ -530,6 +536,9 @@ async function loadCategory(category){
   });
 
   hideVoteMessage();
+
+  /* قبل از به‌روزرسانی وضعیت لیگ، تلگرام را تازه‌سازی می‌کنیم */
+  refreshTelegramWebApp();
   updateCooldownUI();
 
   try{
@@ -618,19 +627,34 @@ function populateSelects(){
   thirdSelect.innerHTML = options;
 }
 
+/* اصلاح اصلی: اول تلگرام و شناسه کاربر، بعد محدودیت ۲۴ ساعته */
 [firstSelect,secondSelect,thirdSelect].forEach(select=>{
   select.addEventListener("change",()=>{
-    if(getRemainingSeconds(currentCategory)>0){
-      updateCooldownUI();
-      return;
-    }
 
     const authenticated = refreshTelegramWebApp();
-    const validationError = validateSelections();
 
     if(!authenticated){
       showVoteMessage(getTelegramStatus(),"error");
-    }else if(validationError){
+      updateVoteButtonState();
+      return;
+    }
+
+    const remaining = getRemainingSeconds(currentCategory);
+
+    if(remaining>0){
+      updateCooldownUI();
+
+      showVoteMessage(
+        "رأی شما در این لیگ قبلاً ثبت شده است. زمان باقی‌مانده در پایین نمایش داده می‌شود.",
+        "error"
+      );
+
+      return;
+    }
+
+    const validationError = validateSelections();
+
+    if(validationError){
       showVoteMessage(validationError,"error");
     }else{
       showVoteMessage("انتخاب‌ها کامل است؛ آماده ثبت رأی هستی.","success");
@@ -762,7 +786,7 @@ moreButton.addEventListener("click",()=>{
 
 voteButton.addEventListener("click",submitVote);
 
-/* تلاش مجدد و بررسی وضعیت تلگرام */
+/* راه‌اندازی اولیه */
 loadStoredCooldowns();
 
 function checkTelegramConnection(){
@@ -783,7 +807,6 @@ function checkTelegramConnection(){
 }
 
 window.addEventListener("telegram-webapp-ready",checkTelegramConnection);
-
 window.addEventListener("focus",checkTelegramConnection);
 window.addEventListener("pageshow",checkTelegramConnection);
 
@@ -793,7 +816,7 @@ document.addEventListener("visibilitychange",()=>{
   }
 });
 
-/* بررسی دوره‌ای تا زمانی که اطلاعات تلگرام دریافت شود */
+/* بررسی دوره‌ای اتصال تلگرام */
 const telegramMonitor = setInterval(()=>{
   checkTelegramConnection();
 
@@ -802,6 +825,7 @@ const telegramMonitor = setInterval(()=>{
   }
 },1000);
 
+/* به‌روزرسانی شمارش معکوس */
 setInterval(()=>{
   if(getRemainingSeconds(currentCategory)>0){
     updateCooldownUI();
