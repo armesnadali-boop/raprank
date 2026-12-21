@@ -6,18 +6,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#09090d">
 <title>RAPRANK — THE PEOPLE DECIDE</title>
+
 <script>
 (function loadTelegramLibrary() {
     if (window.Telegram && window.Telegram.WebApp) {
+        window.dispatchEvent(new Event("telegram-webapp-ready"));
         return;
     }
 
+    if (window.telegramLibraryLoading) return;
+    window.telegramLibraryLoading = true;
+
     const script = document.createElement("script");
     script.src = "https://telegram.org/js/telegram-web-app.js?65";
-    script.async = true;
+    script.async = false;
+
+    script.onload = function () {
+        window.telegramLibraryLoading = false;
+        window.dispatchEvent(new Event("telegram-webapp-ready"));
+    };
 
     script.onerror = function () {
-        setTimeout(loadTelegramLibrary, 1500);
+        window.telegramLibraryLoading = false;
+        script.remove();
+        setTimeout(loadTelegramLibrary, 2000);
     };
 
     document.head.appendChild(script);
@@ -211,8 +223,16 @@ const cooldownMessage = document.getElementById("cooldownMessage");
 const cooldownTimer = document.getElementById("cooldownTimer");
 const cooldownCaption = document.getElementById("cooldownCaption");
 
+function isTelegramAuthenticated(){
+  return !!(
+    tg &&
+    typeof tg.initData === "string" &&
+    tg.initData.trim().length > 0
+  );
+}
+
 function trackAppOpenOnce(){
-  if(!tg || !tg.initData || analyticsTracked) return;
+  if(!isTelegramAuthenticated() || analyticsTracked) return;
 
   analyticsTracked = true;
 
@@ -222,6 +242,38 @@ function trackAppOpenOnce(){
   }).catch(()=>{
     analyticsTracked = false;
   });
+}
+
+function getTelegramStatus(){
+  if(isTelegramAuthenticated()){
+    return "احراز هویت تلگرام انجام شده است.";
+  }
+
+  if(!window.Telegram){
+    return "کتابخانه تلگرام هنوز بارگذاری نشده است.";
+  }
+
+  if(!window.Telegram.WebApp){
+    return "محیط Telegram WebApp شناسایی نشده است.";
+  }
+
+  return "اطلاعات احراز هویت تلگرام دریافت نشده است.";
+}
+
+function updateAuthenticationMessage(){
+  if(!isTelegramAuthenticated()) return;
+
+  const oldMessages = [
+    "کتابخانه تلگرام هنوز بارگذاری نشده است.",
+    "محیط Telegram WebApp شناسایی نشده است.",
+    "اطلاعات احراز هویت تلگرام دریافت نشده است.",
+    "کتابخانه تلگرام در صفحه بارگذاری نشده است.",
+    "اتصال به Telegram WebApp برقرار نشده است."
+  ];
+
+  if(oldMessages.includes(voteMessage.textContent)){
+    showVoteMessage("حساب تلگرام شناسایی شد.","success");
+  }
 }
 
 function refreshTelegramWebApp(){
@@ -246,49 +298,14 @@ function refreshTelegramWebApp(){
       loadStoredCooldowns();
     }
 
-    trackAppOpenOnce();
+    if(isTelegramAuthenticated()){
+      trackAppOpenOnce();
+      updateAuthenticationMessage();
+    }
   }
 
-  return !!(tg && typeof tg.initData === "string" && tg.initData.length > 0);
+  return isTelegramAuthenticated();
 }
-
-function getTelegramStatus(){
-  if(!window.Telegram) return "کتابخانه تلگرام در صفحه بارگذاری نشده است.";
-  if(!window.Telegram.WebApp) return "محیط Telegram WebApp شناسایی نشده است.";
-  if(!tg) return "اتصال به Telegram WebApp برقرار نشده است.";
-  if(!tg.initData) return "اطلاعات احراز هویت تلگرام خالی است.";
-  return "احراز هویت تلگرام انجام شده است.";
-}
-
-refreshTelegramWebApp();
-
-let telegramRetryCount = 0;
-const telegramRetryTimer = setInterval(()=>{
-  telegramRetryCount++;
-  const authenticated = refreshTelegramWebApp();
-  updateVoteButtonState();
-
-  if(authenticated || telegramRetryCount >= 60){
-    clearInterval(telegramRetryTimer);
-  }
-},500);
-
-window.addEventListener("focus",()=>{
-  refreshTelegramWebApp();
-  updateVoteButtonState();
-});
-
-window.addEventListener("pageshow",()=>{
-  refreshTelegramWebApp();
-  updateVoteButtonState();
-});
-
-document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden){
-    refreshTelegramWebApp();
-    updateVoteButtonState();
-  }
-});
 
 function getStorageKey(){
   const telegramId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user
@@ -394,14 +411,8 @@ function updateVoteButtonState(){
   const coolingDown = getRemainingSeconds(currentCategory)>0;
   const validationError = validateSelections();
 
-  const authenticated = !!(
-    tg &&
-    typeof tg.initData === "string" &&
-    tg.initData.length>0
-  );
-
   voteButton.disabled =
-    !authenticated ||
+    !isTelegramAuthenticated() ||
     sendingVote ||
     coolingDown ||
     !!validationError;
@@ -607,11 +618,6 @@ function populateSelects(){
   thirdSelect.innerHTML = options;
 }
 
-/*
-  تغییر مهم:
-  پیام احراز هویت دیگر با انتخاب رپر پاک نمی‌شود.
-  در عوض وضعیت واقعی اتصال و انتخاب‌ها نمایش داده می‌شود.
-*/
 [firstSelect,secondSelect,thirdSelect].forEach(select=>{
   select.addEventListener("change",()=>{
     if(getRemainingSeconds(currentCategory)>0){
@@ -639,7 +645,7 @@ async function submitVote(){
 
   refreshTelegramWebApp();
 
-  if(!tg || !tg.initData){
+  if(!isTelegramAuthenticated()){
     showVoteMessage(getTelegramStatus(),"error");
     updateVoteButtonState();
     return;
@@ -756,7 +762,45 @@ moreButton.addEventListener("click",()=>{
 
 voteButton.addEventListener("click",submitVote);
 
+/* تلاش مجدد و بررسی وضعیت تلگرام */
 loadStoredCooldowns();
+
+function checkTelegramConnection(){
+  const authenticated = refreshTelegramWebApp();
+
+  updateVoteButtonState();
+
+  if(authenticated){
+    updateAuthenticationMessage();
+  }else if(
+    !voteMessage.classList.contains("show") ||
+    voteMessage.textContent.includes("کتابخانه تلگرام") ||
+    voteMessage.textContent.includes("اطلاعات احراز هویت") ||
+    voteMessage.textContent.includes("محیط Telegram")
+  ){
+    showVoteMessage(getTelegramStatus(),"error");
+  }
+}
+
+window.addEventListener("telegram-webapp-ready",checkTelegramConnection);
+
+window.addEventListener("focus",checkTelegramConnection);
+window.addEventListener("pageshow",checkTelegramConnection);
+
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden){
+    checkTelegramConnection();
+  }
+});
+
+/* بررسی دوره‌ای تا زمانی که اطلاعات تلگرام دریافت شود */
+const telegramMonitor = setInterval(()=>{
+  checkTelegramConnection();
+
+  if(isTelegramAuthenticated()){
+    clearInterval(telegramMonitor);
+  }
+},1000);
 
 setInterval(()=>{
   if(getRemainingSeconds(currentCategory)>0){
@@ -766,6 +810,7 @@ setInterval(()=>{
 
 loadCategory("hottest");
 loadRappers();
+
 </script>
 </body>
 </html>
