@@ -9,30 +9,86 @@
 
 <script>
 (function loadTelegramLibrary() {
-    if (window.Telegram && window.Telegram.WebApp) {
-        window.dispatchEvent(new Event("telegram-webapp-ready"));
-        return;
+    let retryDelay = 1000;
+    let retryTimer = null;
+    let scriptLoading = false;
+
+    function scheduleRetry() {
+        if (retryTimer) return;
+        const delay = retryDelay;
+        retryDelay = Math.min(retryDelay * 2, 30000);
+        retryTimer = setTimeout(() => {
+            retryTimer = null;
+            loadTelegramLibrary();
+        }, delay);
     }
 
-    if (window.telegramLibraryLoading) return;
-    window.telegramLibraryLoading = true;
+    function loadTelegramLibrary() {
+        if (window.Telegram && window.Telegram.WebApp) {
+            retryDelay = 1000;
+            window.dispatchEvent(new Event("telegram-webapp-ready"));
+            return;
+        }
 
-    const script = document.createElement("script");
-    script.src = "https://telegram.org/js/telegram-web-app.js?65";
-    script.async = false;
+        if (scriptLoading || retryTimer) return;
+        scriptLoading = true;
 
-    script.onload = function () {
-        window.telegramLibraryLoading = false;
-        window.dispatchEvent(new Event("telegram-webapp-ready"));
+        const script = document.createElement("script");
+        script.src = "https://telegram.org/js/telegram-web-app.js?65";
+        script.async = true;
+
+        let settled = false;
+        const loadTimeout = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            scriptLoading = false;
+            script.remove();
+            scheduleRetry();
+        }, 8000);
+
+        script.onload = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(loadTimeout);
+            scriptLoading = false;
+
+            if (window.Telegram && window.Telegram.WebApp) {
+                retryDelay = 1000;
+                window.dispatchEvent(new Event("telegram-webapp-ready"));
+            } else {
+                script.remove();
+                scheduleRetry();
+            }
+        };
+
+        script.onerror = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(loadTimeout);
+            scriptLoading = false;
+            script.remove();
+            scheduleRetry();
+        };
+
+        document.head.appendChild(script);
+    }
+
+    window.retryTelegramLibrary = function () {
+        if (window.Telegram && window.Telegram.WebApp) {
+            window.dispatchEvent(new Event("telegram-webapp-ready"));
+            return;
+        }
+        // Do not cancel a scheduled retry during periodic connection checks.
+        if (retryTimer || scriptLoading) return;
+        loadTelegramLibrary();
     };
 
-    script.onerror = function () {
-        window.telegramLibraryLoading = false;
-        script.remove();
-        setTimeout(loadTelegramLibrary, 2000);
-    };
+    window.addEventListener("focus", window.retryTelegramLibrary);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) window.retryTelegramLibrary();
+    });
 
-    document.head.appendChild(script);
+    loadTelegramLibrary();
 })();
 </script>
 
