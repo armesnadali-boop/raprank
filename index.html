@@ -9,30 +9,86 @@
 
 <script>
 (function loadTelegramLibrary() {
-    if (window.Telegram && window.Telegram.WebApp) {
-        window.dispatchEvent(new Event("telegram-webapp-ready"));
-        return;
+    let retryDelay = 1000;
+    let retryTimer = null;
+    let scriptLoading = false;
+
+    function scheduleRetry() {
+        if (retryTimer) return;
+        const delay = retryDelay;
+        retryDelay = Math.min(retryDelay * 2, 30000);
+        retryTimer = setTimeout(() => {
+            retryTimer = null;
+            loadTelegramLibrary();
+        }, delay);
     }
 
-    if (window.telegramLibraryLoading) return;
-    window.telegramLibraryLoading = true;
+    function loadTelegramLibrary() {
+        if (window.Telegram && window.Telegram.WebApp) {
+            retryDelay = 1000;
+            window.dispatchEvent(new Event("telegram-webapp-ready"));
+            return;
+        }
 
-    const script = document.createElement("script");
-    script.src = "https://telegram.org/js/telegram-web-app.js?65";
-    script.async = false;
+        if (scriptLoading || retryTimer) return;
+        scriptLoading = true;
 
-    script.onload = function () {
-        window.telegramLibraryLoading = false;
-        window.dispatchEvent(new Event("telegram-webapp-ready"));
+        const script = document.createElement("script");
+        script.src = "https://telegram.org/js/telegram-web-app.js?65";
+        script.async = true;
+
+        let settled = false;
+        const loadTimeout = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            scriptLoading = false;
+            script.remove();
+            scheduleRetry();
+        }, 8000);
+
+        script.onload = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(loadTimeout);
+            scriptLoading = false;
+
+            if (window.Telegram && window.Telegram.WebApp) {
+                retryDelay = 1000;
+                window.dispatchEvent(new Event("telegram-webapp-ready"));
+            } else {
+                script.remove();
+                scheduleRetry();
+            }
+        };
+
+        script.onerror = function () {
+            if (settled) return;
+            settled = true;
+            clearTimeout(loadTimeout);
+            scriptLoading = false;
+            script.remove();
+            scheduleRetry();
+        };
+
+        document.head.appendChild(script);
+    }
+
+    window.retryTelegramLibrary = function () {
+        if (window.Telegram && window.Telegram.WebApp) {
+            window.dispatchEvent(new Event("telegram-webapp-ready"));
+            return;
+        }
+        // Do not cancel a scheduled retry during periodic connection checks.
+        if (retryTimer || scriptLoading) return;
+        loadTelegramLibrary();
     };
 
-    script.onerror = function () {
-        window.telegramLibraryLoading = false;
-        script.remove();
-        setTimeout(loadTelegramLibrary, 2000);
-    };
+    window.addEventListener("focus", window.retryTelegramLibrary);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) window.retryTelegramLibrary();
+    });
 
-    document.head.appendChild(script);
+    loadTelegramLibrary();
 })();
 </script>
 
@@ -187,6 +243,50 @@ footer{text-align:center;color:#555563;font:10px Arial,sans-serif;letter-spacing
 <script>
 const API = "https://gentle-shape-be15.armnadalies.workers.dev";
 
+async function fetchGetJsonWithRetry(url, options = {}) {
+  const maxAttempts = 2;
+  const timeoutMs = 7000;
+  let lastError;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch(url, {
+        ...options,
+        cache: "no-store",
+        signal: controller.signal
+      });
+
+      if (!response.ok) {
+        const error = new Error("HTTP " + response.status);
+        if (response.status < 500 || response.status >= 600) {
+          error.noRetry = true;
+        }
+        throw error;
+      }
+
+      return await response.json();
+    } catch (error) {
+      lastError = error;
+
+      if (error instanceof SyntaxError || error.noRetry) {
+        throw error;
+      }
+
+      if (attempt < maxAttempts) {
+        await new Promise(resolve => setTimeout(resolve, 350 * attempt));
+      }
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  throw lastError || new Error("GET request failed");
+}
+
+
 const categories = {
   hottest:{title:"🔥 HOTTEST"},
   legendary:{title:"👑 LEGENDARY"},
@@ -200,6 +300,8 @@ let showAll = false;
 let sendingVote = false;
 let cooldowns = {};
 let cooldownNotice = false;
+let categoryRequestId = 0;
+let rappersRequestId = 0;
 
 let tg = null;
 let analyticsTracked = false;
@@ -519,6 +621,7 @@ function render(){
 }
 
 async function loadCategory(category){
+  const requestId = ++categoryRequestId;
   currentCategory = category;
   showAll = false;
   cooldownNotice = false;
@@ -542,14 +645,11 @@ async function loadCategory(category){
   updateCooldownUI();
 
   try{
-    const response = await fetch(
-      `${API}/api/leaderboard?category=${encodeURIComponent(category)}`,
-      {cache:"no-store"}
+    const result = await fetchGetJsonWithRetry(
+      `${API}/api/leaderboard?category=${encodeURIComponent(category)}`
     );
 
-    if(!response.ok) throw new Error("API response error");
-
-    const result = await response.json();
+    if(requestId !== categoryRequestId) return;
 
     if(!result.success || !Array.isArray(result.leaderboard)){
       throw new Error("Invalid API data");
@@ -573,6 +673,7 @@ async function loadCategory(category){
       'آخرین دریافت اطلاعات: <span>'+updateTime+'</span>';
 
   }catch(error){
+    if(requestId !== categoryRequestId) return;
     statusText.textContent = "CONNECTION ERROR";
     list.innerHTML = '<div class="empty">ارتباط با سرور برقرار نشد. چند لحظه بعد دوباره تلاش کن.</div>';
     countText.textContent = "خطا در دریافت اطلاعات";
@@ -580,12 +681,10 @@ async function loadCategory(category){
 }
 
 async function loadRappers(){
+  const requestId = ++rappersRequestId;
   try{
-    const response = await fetch(`${API}/api/rappers`,{cache:"no-store"});
-
-    if(!response.ok) throw new Error("Rappers API error");
-
-    const result = await response.json();
+    const result = await fetchGetJsonWithRetry(`${API}/api/rappers`);
+    if(requestId !== rappersRequestId) return;
 
     if(!result.success || !Array.isArray(result.rappers)){
       throw new Error("Invalid rappers data");
@@ -603,6 +702,7 @@ async function loadRappers(){
     updateCooldownUI();
 
   }catch(error){
+    if(requestId !== rappersRequestId) return;
     firstSelect.innerHTML = '<option value="">خطا در دریافت هنرمندان</option>';
     secondSelect.innerHTML = '<option value="">خطا در دریافت هنرمندان</option>';
     thirdSelect.innerHTML = '<option value="">خطا در دریافت هنرمندان</option>';
