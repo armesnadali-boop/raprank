@@ -1,940 +1,405 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#09090d">
 <title>RAPRANK — THE PEOPLE DECIDE</title>
-
-<script>
-(function loadTelegramLibrary() {
-    let retryDelay = 1000;
-    let retryTimer = null;
-    let scriptLoading = false;
-
-    function scheduleRetry() {
-        if (retryTimer) return;
-        const delay = retryDelay;
-        retryDelay = Math.min(retryDelay * 2, 30000);
-        retryTimer = setTimeout(() => {
-            retryTimer = null;
-            loadTelegramLibrary();
-        }, delay);
-    }
-
-    function loadTelegramLibrary() {
-        if (window.Telegram && window.Telegram.WebApp) {
-            retryDelay = 1000;
-            window.dispatchEvent(new Event("telegram-webapp-ready"));
-            return;
-        }
-
-        if (scriptLoading || retryTimer) return;
-        scriptLoading = true;
-
-        const script = document.createElement("script");
-        script.src = "https://telegram.org/js/telegram-web-app.js?65";
-        script.async = true;
-
-        let settled = false;
-        const loadTimeout = setTimeout(() => {
-            if (settled) return;
-            settled = true;
-            scriptLoading = false;
-            script.remove();
-            scheduleRetry();
-        }, 8000);
-
-        script.onload = function () {
-            if (settled) return;
-            settled = true;
-            clearTimeout(loadTimeout);
-            scriptLoading = false;
-
-            if (window.Telegram && window.Telegram.WebApp) {
-                retryDelay = 1000;
-                window.dispatchEvent(new Event("telegram-webapp-ready"));
-            } else {
-                script.remove();
-                scheduleRetry();
-            }
-        };
-
-        script.onerror = function () {
-            if (settled) return;
-            settled = true;
-            clearTimeout(loadTimeout);
-            scriptLoading = false;
-            script.remove();
-            scheduleRetry();
-        };
-
-        document.head.appendChild(script);
-    }
-
-    window.retryTelegramLibrary = function () {
-        if (window.Telegram && window.Telegram.WebApp) {
-            window.dispatchEvent(new Event("telegram-webapp-ready"));
-            return;
-        }
-        // Do not cancel a scheduled retry during periodic connection checks.
-        if (retryTimer || scriptLoading) return;
-        loadTelegramLibrary();
-    };
-
-    window.addEventListener("focus", window.retryTelegramLibrary);
-    document.addEventListener("visibilitychange", () => {
-        if (!document.hidden) window.retryTelegramLibrary();
-    });
-
-    loadTelegramLibrary();
-})();
-</script>
-
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
-
-:root{
-  --bg:#09090d;--panel:#13131b;--panel2:#1b1b25;
-  --text:#f5f5f7;--muted:#858593;--line:#292936;
-  --red:#ff3d5a;--gold:#f6c453;--purple:#a78bfa;
-  --green:#32d583;
-}
+:root{--bg:#09090d;--panel:#13131b;--panel2:#1b1b25;--text:#f5f5f7;--muted:#9a9aa8;--line:#292936;--accent:#ff3d5a;--green:#32d583;color-scheme:dark}
+body[data-cat=legendary]{--accent:#f6c453}
+body[data-cat=disliked]{--accent:#a78bfa}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:'Vazirmatn',Arial,sans-serif}
-.container{max-width:760px;margin:auto;padding:26px 18px 60px}
-header{text-align:center;padding:24px 0 30px}
-.logo{font-family:Arial,sans-serif;font-size:clamp(38px,9vw,62px);font-weight:900;letter-spacing:3px}
-.logo span{color:var(--red)}
-.tagline{font:700 11px Arial,sans-serif;letter-spacing:5px;color:var(--muted);margin-top:7px}
-.status{display:inline-flex;align-items:center;gap:8px;margin-top:20px;padding:7px 12px;border:1px solid var(--line);border-radius:30px;color:var(--muted);font-size:11px}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 22px}
-.tab{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--muted);padding:14px 5px;font:800 11px Arial,sans-serif;cursor:pointer}
-.tab.active{background:#25131a;border-color:var(--red);color:#fff}
-.tab[data-category="legendary"].active{background:#251f12;border-color:var(--gold)}
-.tab[data-category="disliked"].active{background:#20172d;border-color:var(--purple)}
-.section-head{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 14px}
-.section-head h2{font-size:18px;margin:0;font-weight:800}
-.count{font-size:11px;color:var(--muted)}
-.last-updated{text-align:center;color:var(--muted);font-size:10px;margin:-5px 0 16px;direction:rtl}
-.last-updated span{color:var(--green);font-family:Arial,sans-serif;font-weight:700;direction:ltr;display:inline-block}
-.search{width:100%;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:white;font:14px 'Vazirmatn',sans-serif;outline:none;margin-bottom:12px}
-.search:focus{border-color:#777}
-.list{display:flex;flex-direction:column;gap:9px}
-.rapper{display:flex;align-items:center;gap:13px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px 15px;min-height:68px}
-.rank{width:31px;height:31px;display:grid;place-items:center;border-radius:9px;background:var(--panel2);color:var(--muted);font:800 13px Arial,sans-serif;flex-shrink:0}
-.name{font-weight:700;font-size:14px;flex:1;min-width:0}
-.points{font:800 15px Arial,sans-serif;white-space:nowrap}
-.points small{display:block;color:var(--muted);font:10px 'Vazirmatn',sans-serif;text-align:left;margin-top:3px}
-.empty,.message{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:13px}
-.actions{text-align:center;margin-top:18px}
-.more{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 22px;font:600 12px 'Vazirmatn',sans-serif;cursor:pointer}
-.vote-panel{margin-top:32px;padding:19px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
-.vote-category{padding:14px 15px;margin-bottom:20px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;text-align:center}
-.vote-category-label{display:block;color:var(--muted);font-size:11px;font-weight:600;margin-bottom:7px}
-.vote-category-title{display:block;font-family:Arial,sans-serif;font-size:21px;font-weight:900;direction:ltr;color:var(--red)}
-.vote-title{font-size:19px;font-weight:900;margin:0 0 5px}
-.vote-subtitle{font-size:12px;color:var(--muted);margin-bottom:20px;line-height:2}
-.vote-field{margin-bottom:15px}
-.vote-field label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
-.vote-field select{width:100%;padding:13px;border-radius:10px;background:var(--panel2);color:white;border:1px solid var(--line);font:13px 'Vazirmatn',sans-serif;outline:none}
-.vote-field select:focus{border-color:var(--red)}
-.vote-field select:disabled{opacity:.4;cursor:not-allowed}
-.first-label{color:var(--gold)}
-.second-label{color:#d4d4dc}
-.third-label{color:#e5a078}
-.vote-button{width:100%;padding:15px;border:0;border-radius:11px;background:var(--red);color:white;font:800 14px 'Vazirmatn',sans-serif;cursor:pointer;margin-top:5px}
-.vote-button:disabled{opacity:.35;cursor:not-allowed}
-.vote-message{margin-top:13px;padding:12px;border-radius:10px;background:var(--panel2);color:var(--muted);font-size:12px;line-height:2;text-align:center;display:none}
-.vote-message.show{display:block}
-.vote-message.error{color:#ff8294}
-.vote-message.success{color:var(--green)}
-.cooldown-message{margin-top:15px;padding:18px 12px;border-radius:12px;border:1px solid rgba(255,61,90,.35);background:rgba(255,61,90,.07);text-align:center;display:none}
-.cooldown-message.show{display:block}
-.cooldown-title{color:#ff8294;font-size:14px;font-weight:800;margin-bottom:9px}
-.cooldown-description{color:var(--muted);font-size:11px;line-height:2}
-.cooldown-timer{direction:ltr;font:900 29px Arial,sans-serif;letter-spacing:3px;color:#fff;margin:13px 0 5px}
-.cooldown-caption{color:var(--muted);font-size:10px}
-footer{text-align:center;color:#555563;font:10px Arial,sans-serif;letter-spacing:2px;margin-top:42px}
-@media(max-width:420px){.tab{font-size:9px}.container{padding-left:12px;padding-right:12px}.vote-panel{padding:15px}}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(120% 45% at 50% 0,color-mix(in srgb,var(--accent) 22%,transparent),transparent) var(--bg);background-repeat:no-repeat;color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif}
+main{max-width:620px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
+header{text-align:center}
+.logo{font:900 italic clamp(40px,13vw,66px)/1 Arial Black,Arial,sans-serif;letter-spacing:-1px;direction:ltr}
+.logo span{color:var(--accent);text-shadow:0 0 28px var(--accent)}
+.tagline,.status{font-size:11px;color:var(--muted);margin-top:8px;direction:ltr}
+.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:6px}
+.status.ok:before{background:var(--green)}
+.status.bad:before{background:#ff3d5a}
+.tabs{display:flex;gap:4px;margin:20px 0;padding:4px;background:var(--panel);border-radius:14px;direction:ltr}
+button,select,input{font-family:inherit}
+button{cursor:pointer;color:var(--text)}
+button:disabled,select:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tab{flex:1;border:0;border-radius:11px;background:none;padding:12px 2px;font-size:11px;font-weight:800}
+.tab.active{background:var(--accent);color:#09090d}
+h2{font-size:18px;margin:0 0 4px}
+.meta{color:var(--muted);font-size:11px;margin-bottom:12px}
+input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px}
+#list{display:grid;gap:8px;margin-top:10px}
+.row{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:13px;min-height:62px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.row i{position:absolute;inset-block:0;right:0;background:color-mix(in srgb,var(--accent) 13%,transparent);transition:width .5s}
+.row>*:not(i){position:relative}
+.row.top{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.row.r1{min-height:84px;font-size:18px}
+.rank{width:30px;text-align:center;font:900 17px Arial,sans-serif;color:var(--muted)}
+.top .rank{color:var(--accent);font-size:23px}
+.name{flex:1;min-width:0;font-weight:800;overflow-wrap:anywhere}
+.points{font:800 15px Arial,sans-serif;text-align:left}
+.points small{display:block;font:10px Vazirmatn,sans-serif;color:var(--muted)}
+.box{padding:22px;text-align:center;color:var(--muted);background:var(--panel);border-radius:14px;font-size:13px}
+.ghost{display:block;margin:14px auto 0;background:none;border:1px solid var(--line);border-radius:10px;padding:10px 20px}
+.vote{margin-top:30px;padding:18px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:18px}
+.vote label{display:block;font-size:13px;font-weight:800;margin:14px 0 6px}
+#submit{width:100%;margin-top:18px;padding:15px;border:0;border-radius:12px;background:var(--accent);color:#09090d;font-size:15px;font-weight:900}
+#msg{font-size:12px;line-height:2;text-align:center;margin-top:10px;color:var(--muted)}
+#msg.error{color:#ff8294}
+#msg.success{color:var(--green)}
+#cool{text-align:center;margin-top:16px;font-size:12px;color:var(--muted)}
+#timer{display:block;direction:ltr;font:900 32px Arial,sans-serif;color:var(--text);margin-top:6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-
-<body>
-<div class="container">
-
+<body data-cat="hottest">
+<main>
 <header>
   <div class="logo">RAP<span>RANK</span></div>
   <div class="tagline">THE PEOPLE DECIDE</div>
-  <div class="status">
-    <span class="dot"></span>
-    <span id="status">CONNECTING TO RAPRANK</span>
-  </div>
+  <div class="status" id="status">CONNECTING</div>
 </header>
-
 <nav class="tabs">
-  <button class="tab active" data-category="hottest">🔥 HOTTEST</button>
-  <button class="tab" data-category="legendary">👑 LEGENDARY</button>
-  <button class="tab" data-category="disliked">💀 MOST DISLIKED</button>
+  <button class="tab active" data-c="hottest">🔥 HOTTEST</button>
+  <button class="tab" data-c="legendary">👑 LEGENDARY</button>
+  <button class="tab" data-c="disliked">💀 MOST DISLIKED</button>
 </nav>
+<h2 id="heading"></h2>
+<div class="meta"><span id="count"></span> <span id="updated"></span></div>
+<input id="search" type="search" placeholder="جست‌وجوی نام هنرمند..." aria-label="جست‌وجوی هنرمند" autocomplete="off">
+<div id="list"></div>
+<button class="ghost" id="more" hidden></button>
 
-<div class="section-head">
-  <h2 id="heading">🔥 HOTTEST</h2>
-  <span class="count" id="count">در حال دریافت اطلاعات...</span>
-</div>
-
-<div class="last-updated" id="lastUpdated">آخرین دریافت اطلاعات: در انتظار اتصال...</div>
-
-<input class="search" id="search" type="search" placeholder="جست‌وجوی نام هنرمند..." autocomplete="off">
-
-<div id="list" class="list">
-  <div class="message">در حال بارگذاری رتبه‌بندی...</div>
-</div>
-
-<div class="actions">
-  <button class="more" id="more" hidden>مشاهده همه هنرمندان</button>
-</div>
-
-<section class="vote-panel">
-
-  <div class="vote-category">
-    <span class="vote-category-label">شما در حال رأی دادن به لیگ زیر هستید:</span>
-    <strong class="vote-category-title" id="voteLeagueTitle">🔥 HOTTEST</strong>
-  </div>
-
-  <h2 class="vote-title">CAST YOUR VOTE</h2>
-  <div class="vote-subtitle">
-    سه هنرمند برتر خودت را انتخاب کن.
-    انتخاب اول ۳ امتیاز، انتخاب دوم ۲ امتیاز و انتخاب سوم ۱ امتیاز می‌گیرد.
-  </div>
-
-  <div class="vote-field">
-    <label class="first-label">🥇 انتخاب اول — ۳ امتیاز</label>
-    <select id="first"><option value="">در حال دریافت هنرمندان...</option></select>
-  </div>
-
-  <div class="vote-field">
-    <label class="second-label">🥈 انتخاب دوم — ۲ امتیاز</label>
-    <select id="second"><option value="">در حال دریافت هنرمندان...</option></select>
-  </div>
-
-  <div class="vote-field">
-    <label class="third-label">🥉 انتخاب سوم — ۱ امتیاز</label>
-    <select id="third"><option value="">در حال دریافت هنرمندان...</option></select>
-  </div>
-
-  <button class="vote-button" id="voteButton" disabled>SUBMIT MY VOTE</button>
-  <div class="vote-message" id="voteMessage"></div>
-
-  <div class="cooldown-message" id="cooldownMessage">
-    <div class="cooldown-title">رأی شما در این لیگ قبلاً ثبت شده است</div>
-    <div class="cooldown-description">برای ثبت رأی جدید باید تا پایان زمان زیر صبر کنی.</div>
-    <div class="cooldown-timer" id="cooldownTimer">--:--:--</div>
-    <div class="cooldown-caption" id="cooldownCaption">زمان باقی‌مانده تا رأی بعدی</div>
-  </div>
-
+<section class="vote">
+  <h2 id="voteTitle"></h2>
+  <div class="meta" id="voteHelp"></div>
+  <label for="p1">🥇 انتخاب اول (۳ امتیاز)</label><select id="p1"></select>
+  <label for="p2">🥈 انتخاب دوم (۲ امتیاز)</label><select id="p2"></select>
+  <label for="p3">🥉 انتخاب سوم (۱ امتیاز)</label><select id="p3"></select>
+  <button id="submit" disabled>ثبت رأی</button>
+  <div id="msg" role="status"></div>
+  <div id="cool" hidden><span id="coolText"></span><span id="timer"></span></div>
 </section>
-
-<footer>RAPRANK © THE PEOPLE DECIDE</footer>
-</div>
+</main>
 
 <script>
 const API = "https://gentle-shape-be15.armnadalies.workers.dev";
-
-async function fetchGetJsonWithRetry(url, options = {}) {
-  const maxAttempts = 2;
-  const timeoutMs = 7000;
-  let lastError;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-      const response = await fetch(url, {
-        ...options,
-        cache: "no-store",
-        signal: controller.signal
-      });
-
-      if (!response.ok) {
-        const error = new Error("HTTP " + response.status);
-        if (response.status < 500 || response.status >= 600) {
-          error.noRetry = true;
-        }
-        throw error;
-      }
-
-      return await response.json();
-    } catch (error) {
-      lastError = error;
-
-      if (error instanceof SyntaxError || error.noRetry) {
-        throw error;
-      }
-
-      if (attempt < maxAttempts) {
-        await new Promise(resolve => setTimeout(resolve, 350 * attempt));
-      }
-    } finally {
-      clearTimeout(timeoutId);
-    }
-  }
-
-  throw lastError || new Error("GET request failed");
-}
-
-
-const categories = {
-  hottest:{title:"🔥 HOTTEST"},
-  legendary:{title:"👑 LEGENDARY"},
-  disliked:{title:"💀 MOST DISLIKED"}
+const DAY = 86400000;
+const CATS = {
+  hottest:   {title:"🔥 HOTTEST",       help:"سه هنرمند داغ این روزها را انتخاب کن."},
+  legendary: {title:"👑 LEGENDARY",     help:"سه اسطوره‌ی رپ از نظر خودت را انتخاب کن."},
+  disliked:  {title:"💀 MOST DISLIKED", help:"سه هنرمندی که کمتر از همه دوست داری را انتخاب کن."}
 };
+const $ = id => document.getElementById(id);
+const selects = [$("p1"), $("p2"), $("p3")];
+const tabs = [...document.querySelectorAll(".tab")];
 
-let currentCategory = "hottest";
-let currentData = [];
-let rappers = [];
-let showAll = false;
-let sendingVote = false;
-let cooldowns = {};
-let cooldownNotice = false;
-let categoryRequestId = 0;
-let rappersRequestId = 0;
+let tg = null, cat = "hottest", data = [], showAll = false, sending = false;
+let cooldowns = {}, userKey = "", tracked = false, rappersReady = false, rappersLoading = false;
+let boardRequest = 0, loadedAt = 0;
+const locked = new Set(); // محدودیتی که سرور زمانش را اعلام نکرده
 
-let tg = null;
-let analyticsTracked = false;
-let lastTelegramUserId = null;
-
-const list = document.getElementById("list");
-const statusText = document.getElementById("status");
-const countText = document.getElementById("count");
-const heading = document.getElementById("heading");
-const search = document.getElementById("search");
-const moreButton = document.getElementById("more");
-const voteLeagueTitle = document.getElementById("voteLeagueTitle");
-const lastUpdated = document.getElementById("lastUpdated");
-
-const firstSelect = document.getElementById("first");
-const secondSelect = document.getElementById("second");
-const thirdSelect = document.getElementById("third");
-const voteButton = document.getElementById("voteButton");
-const voteMessage = document.getElementById("voteMessage");
-const cooldownMessage = document.getElementById("cooldownMessage");
-const cooldownTimer = document.getElementById("cooldownTimer");
-const cooldownCaption = document.getElementById("cooldownCaption");
-
-function isTelegramAuthenticated(){
-  return !!(
-    tg &&
-    typeof tg.initData === "string" &&
-    tg.initData.trim().length > 0
-  );
+/* ---------- تلگرام ---------- */
+let scriptLoading = false, retryDelay = 1000;
+function loadTelegram(){
+  if (window.Telegram?.WebApp) return onTelegram();
+  if (scriptLoading) return;
+  scriptLoading = true;
+  const s = document.createElement("script");
+  s.src = "https://telegram.org/js/telegram-web-app.js";
+  const fail = () => {
+    clearTimeout(timer);
+    s.onload = s.onerror = null;
+    s.remove();
+    setTimeout(() => { scriptLoading = false; loadTelegram(); }, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 30000);
+  };
+  const timer = setTimeout(fail, 8000);
+  s.onerror = fail;
+  s.onload = () => {
+    if (!window.Telegram?.WebApp) return fail();
+    clearTimeout(timer);
+    scriptLoading = false;
+    onTelegram();
+  };
+  document.head.appendChild(s);
 }
 
-function trackAppOpenOnce(){
-  if(!isTelegramAuthenticated() || analyticsTracked) return;
+const authed = () => !!tg?.initData;
 
-  analyticsTracked = true;
-
-  fetch(`${API}/api/analytics/app-open`,{
-    method:"POST",
-    headers:{"X-Telegram-Init-Data":tg.initData}
-  }).catch(()=>{
-    analyticsTracked = false;
-  });
+function onTelegram(){
+  const first = !tg;
+  tg = window.Telegram.WebApp;
+  if (first) {
+    try {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor("#09090d");
+      tg.setBackgroundColor("#09090d");
+    } catch (e) {}
+    loadCooldowns();
+    if (!authed()) say("برای رأی دادن، برنامه را از داخل تلگرام باز کن.", "error");
+  }
+  trackOpen();
+  sync();
 }
 
-function getTelegramStatus(){
-  if(isTelegramAuthenticated()){
-    return "احراز هویت تلگرام انجام شده است.";
-  }
-
-  if(!window.Telegram){
-    return "کتابخانه تلگرام هنوز بارگذاری نشده است.";
-  }
-
-  if(!window.Telegram.WebApp){
-    return "محیط Telegram WebApp شناسایی نشده است.";
-  }
-
-  return "اطلاعات احراز هویت تلگرام دریافت نشده است.";
+function trackOpen(){
+  if (!authed() || tracked) return;
+  tracked = true;
+  fetch(API + "/api/analytics/app-open", {method:"POST", headers:{"X-Telegram-Init-Data":tg.initData}})
+    .catch(() => { tracked = false; });
 }
 
-function updateAuthenticationMessage(){
-  if(!isTelegramAuthenticated()) return;
+/* ---------- محدودیت ۲۴ ساعته ---------- */
+function loadCooldowns(){
+  userKey = "raprank_cooldowns_" + (tg?.initDataUnsafe?.user?.id ?? "guest");
+  try { cooldowns = JSON.parse(localStorage.getItem(userKey)) || {}; }
+  catch (e) { cooldowns = {}; }
+}
+function saveCooldown(c, deadline){
+  cooldowns[c] = deadline;
+  try { localStorage.setItem(userKey, JSON.stringify(cooldowns)); } catch (e) {}
+}
+const remaining = c => Math.max(0, Math.ceil((Number(cooldowns[c] || 0) - Date.now()) / 1000));
 
-  const oldMessages = [
-    "کتابخانه تلگرام هنوز بارگذاری نشده است.",
-    "محیط Telegram WebApp شناسایی نشده است.",
-    "اطلاعات احراز هویت تلگرام دریافت نشده است.",
-    "کتابخانه تلگرام در صفحه بارگذاری نشده است.",
-    "اتصال به Telegram WebApp برقرار نشده است."
-  ];
-
-  if(oldMessages.includes(voteMessage.textContent)){
-    showVoteMessage("حساب تلگرام شناسایی شد.","success");
-  }
+function readDeadline(result){
+  const d = result?.data && typeof result.data === "object" ? result.data : result || {};
+  const secs = Number(d.remaining_seconds ?? d.remainingSeconds ?? d.retry_after ?? d.retryAfter);
+  if (secs > 0) return Date.now() + secs * 1000;
+  let at = d.retry_at ?? d.retryAt ?? d.next_vote_at ?? d.nextVoteAt;
+  if (typeof at === "number") return at < 1e12 ? at * 1000 : at;
+  if (typeof at !== "string") return 0;
+  // تاریخ بدون منطقه زمانی، UTC در نظر گرفته می‌شود
+  if (/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(at)) at = at.replace(" ", "T") + "Z";
+  const t = Date.parse(at);
+  return t > Date.now() ? t : 0;
 }
 
-function refreshTelegramWebApp(){
-  const candidate = window.Telegram && window.Telegram.WebApp
-    ? window.Telegram.WebApp
-    : null;
+/* ---------- شبکه ---------- */
+async function request(url, options = {}, ms = 10000){
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, {...options, cache:"no-store", signal:controller.signal});
+    const body = await res.json().catch(() => null);
+    return {ok:res.ok, status:res.status, body:body || {}};
+  } finally { clearTimeout(timer); }
+}
 
-  if(candidate){
-    tg = candidate;
-
-    try{
-      if(typeof tg.ready === "function") tg.ready();
-      if(typeof tg.expand === "function") tg.expand();
-    }catch(error){}
-
-    const userId = tg.initDataUnsafe && tg.initDataUnsafe.user
-      ? String(tg.initDataUnsafe.user.id)
-      : null;
-
-    if(userId && userId !== lastTelegramUserId){
-      lastTelegramUserId = userId;
-      loadStoredCooldowns();
-    }
-
-    if(isTelegramAuthenticated()){
-      trackAppOpenOnce();
-      updateAuthenticationMessage();
+async function getList(path, key){
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const r = await request(API + path);
+      if (r.ok && r.body.success && Array.isArray(r.body[key])) return r.body[key];
+      throw new Error("bad response");
+    } catch (e) {
+      if (attempt === 2) throw e;
+      await new Promise(done => setTimeout(done, 500));
     }
   }
-
-  return isTelegramAuthenticated();
 }
 
-function getStorageKey(){
-  const telegramId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user
-    ? tg.initDataUnsafe.user.id
-    : "guest";
+/* ---------- رتبه‌بندی ---------- */
+const normalize = s => String(s || "").toLowerCase()
+  .replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\u200c\s]/g, "");
+const escapeHTML = v => String(v).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 
-  return "raprank_cooldowns_" + telegramId;
+function setStatus(text, state){
+  $("status").textContent = text;
+  $("status").className = "status " + state;
 }
 
-function loadStoredCooldowns(){
-  try{
-    cooldowns = JSON.parse(localStorage.getItem(getStorageKey()) || "{}");
-
-    if(!cooldowns || typeof cooldowns !== "object" || Array.isArray(cooldowns)){
-      cooldowns = {};
-    }
-  }catch(error){
-    cooldowns = {};
-  }
-}
-
-function saveCooldowns(){
-  try{
-    localStorage.setItem(getStorageKey(),JSON.stringify(cooldowns));
-  }catch(error){}
-}
-
-function getRemainingSeconds(category){
-  const deadline = Number(cooldowns[category] || 0);
-  if(!deadline) return 0;
-  return Math.max(0,Math.ceil((deadline-Date.now())/1000));
-}
-
-function formatTime(seconds){
-  const hours = Math.floor(seconds/3600);
-  const minutes = Math.floor((seconds%3600)/60);
-  const secs = seconds%60;
-
-  return [
-    String(hours).padStart(2,"0"),
-    String(minutes).padStart(2,"0"),
-    String(secs).padStart(2,"0")
-  ].join(":");
-}
-
-function extractCooldownData(result){
-  const data = result && result.data && typeof result.data === "object"
-    ? result.data
-    : result;
-
-  const retryAt = data.retry_at || data.retryAt || data.next_vote_at || data.nextVoteAt || null;
-
-  const remaining = Number(
-    data.remaining_seconds ??
-    data.remainingSeconds ??
-    data.retry_after ??
-    data.retryAfter ??
-    0
-  );
-
-  let deadline = 0;
-
-  if(retryAt){
-    const parsed = Date.parse(retryAt);
-    if(!Number.isNaN(parsed)) deadline = parsed;
-  }
-
-  if(!deadline && remaining > 0){
-    deadline = Date.now()+remaining*1000;
-  }
-
-  return {deadline,remaining};
-}
-
-function setCooldown(category,result){
-  const info = extractCooldownData(result);
-
-  if(info.deadline > Date.now()){
-    cooldowns[category] = info.deadline;
-    saveCooldowns();
-  }else{
-    cooldownNotice = true;
-  }
-
-  updateCooldownUI();
-}
-
-function validateSelections(){
-  const first = firstSelect.value;
-  const second = secondSelect.value;
-  const third = thirdSelect.value;
-
-  if(!first || !second || !third){
-    return "لطفاً هر سه هنرمند را انتخاب کن.";
-  }
-
-  if(new Set([first,second,third]).size !== 3){
-    return "هر هنرمند فقط می‌تواند یک بار انتخاب شود.";
-  }
-
-  return null;
-}
-
-function updateVoteButtonState(){
-  /* ابتدا اطلاعات تلگرام و کاربر را تازه‌سازی می‌کنیم */
-  refreshTelegramWebApp();
-
-  /* سپس محدودیت همان لیگ را بررسی می‌کنیم */
-  const coolingDown = getRemainingSeconds(currentCategory)>0;
-  const validationError = validateSelections();
-
-  voteButton.disabled =
-    !isTelegramAuthenticated() ||
-    sendingVote ||
-    coolingDown ||
-    !!validationError;
-
-  [firstSelect,secondSelect,thirdSelect].forEach(select=>{
-    select.disabled = coolingDown || sendingVote;
-  });
-}
-
-function updateCooldownUI(){
-  const remaining = getRemainingSeconds(currentCategory);
-
-  if(remaining>0){
-    cooldownMessage.classList.add("show");
-    cooldownTimer.textContent = formatTime(remaining);
-    cooldownCaption.textContent = "زمان باقی‌مانده تا رأی بعدی";
-
-    updateVoteButtonState();
-    return;
-  }
-
-  if(cooldowns[currentCategory]){
-    delete cooldowns[currentCategory];
-    saveCooldowns();
-  }
-
-  cooldownMessage.classList.remove("show");
-  cooldownTimer.textContent = "--:--:--";
-
-  updateVoteButtonState();
-}
-
-function showCooldownWithoutTimer(){
-  cooldownMessage.classList.add("show");
-  cooldownTimer.textContent = "";
-  cooldownCaption.textContent = "امکان ثبت رأی مجدد پس از پایان ۲۴ ساعت فراهم می‌شود.";
-
-  [firstSelect,secondSelect,thirdSelect].forEach(select=>{
-    select.disabled = true;
-  });
-
-  voteButton.disabled = true;
-
-  showVoteMessage(
-    "شما قبلاً در این لیگ رأی داده‌اید. ثبت رأی مجدد فعلاً امکان‌پذیر نیست.",
-    "error"
-  );
-}
-
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,char=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#039;"
-  })[char]);
-}
-
-function showVoteMessage(message,type){
-  voteMessage.textContent = message;
-  voteMessage.className = "vote-message show " + (type || "");
-}
-
-function hideVoteMessage(){
-  voteMessage.textContent = "";
-  voteMessage.className = "vote-message";
+function showError(){
+  $("list").innerHTML = '<div class="box">ارتباط با سرور برقرار نشد.<button class="ghost" data-retry>تلاش دوباره</button></div>';
 }
 
 function render(){
-  const query = search.value.trim().toLowerCase();
+  const q = normalize($("search").value);
+  const found = data.filter(x => normalize(x.rapper_name).includes(q));
+  const shown = showAll || q ? found : found.slice(0, 10);
+  const max = Math.max(1, ...data.map(x => Number(x.total_points) || 0));
 
-  const filtered = currentData.filter(item=>
-    String(item.rapper_name || "").toLowerCase().includes(query)
-  );
+  $("count").textContent = found.length + " هنرمند";
+  $("more").hidden = !!q || found.length <= 10;
+  $("more").textContent = showAll ? "نمایش ۱۰ نفر برتر" : "مشاهده همه هنرمندان";
 
-  const visible = showAll || query ? filtered : filtered.slice(0,10);
-
-  countText.textContent = `${filtered.length} هنرمند`;
-  moreButton.hidden = query.length>0 || filtered.length<=10;
-  moreButton.textContent = showAll ? "نمایش ۱۰ نفر برتر" : "مشاهده همه هنرمندان";
-
-  if(!visible.length){
-    list.innerHTML = '<div class="empty">هنرمندی با این نام پیدا نشد.</div>';
-    return;
-  }
-
-  list.innerHTML = visible.map((rapper,index)=>`
-    <div class="rapper">
-      <div class="rank">${index+1}</div>
-      <div class="name">${escapeHTML(rapper.rapper_name)}</div>
-      <div class="points">
-        ${Number(rapper.total_points || 0).toLocaleString("en-US")}
-        <small>امتیاز</small>
-      </div>
-    </div>
-  `).join("");
+  $("list").innerHTML = shown.map(x => {
+    const points = Number(x.total_points) || 0;
+    const cls = (x.rank <= 3 ? " top" : "") + (x.rank === 1 ? " r1" : "");
+    return `<div class="row${cls}"><i style="width:${Math.max(0, points / max * 100)}%"></i>
+      <span class="rank">${x.rank}</span><span class="name">${escapeHTML(x.rapper_name)}</span>
+      <span class="points">${points.toLocaleString("en-US")}<small>امتیاز</small></span></div>`;
+  }).join("") || '<div class="box">هنرمندی پیدا نشد.</div>';
 }
 
-async function loadCategory(category){
-  const requestId = ++categoryRequestId;
-  currentCategory = category;
-  showAll = false;
-  cooldownNotice = false;
-
-  heading.textContent = categories[category].title;
-  voteLeagueTitle.textContent = categories[category].title;
-  search.value = "";
-
-  list.innerHTML = '<div class="message">در حال دریافت اطلاعات...</div>';
-  countText.textContent = "در حال بارگذاری...";
-  moreButton.hidden = true;
-
-  document.querySelectorAll(".tab").forEach(button=>{
-    button.classList.toggle("active",button.dataset.category===category);
-  });
-
-  hideVoteMessage();
-
-  /* قبل از به‌روزرسانی وضعیت لیگ، تلگرام را تازه‌سازی می‌کنیم */
-  refreshTelegramWebApp();
-  updateCooldownUI();
-
-  try{
-    const result = await fetchGetJsonWithRetry(
-      `${API}/api/leaderboard?category=${encodeURIComponent(category)}`
-    );
-
-    if(requestId !== categoryRequestId) return;
-
-    if(!result.success || !Array.isArray(result.leaderboard)){
-      throw new Error("Invalid API data");
-    }
-
-    currentData = result.leaderboard.sort((a,b)=>
-      Number(b.total_points || 0)-Number(a.total_points || 0) ||
-      String(a.rapper_name).localeCompare(String(b.rapper_name),"fa")
-    );
-
-    statusText.textContent = "LIVE DATA CONNECTED";
+async function loadBoard(quiet){
+  const id = ++boardRequest, c = cat;
+  if (!quiet) {
+    data = [];
+    $("list").innerHTML = '<div class="box">در حال دریافت رتبه‌بندی...</div>';
+    $("count").textContent = $("updated").textContent = "";
+    $("more").hidden = true;
+  }
+  try {
+    const rows = await getList("/api/leaderboard?category=" + c, "leaderboard");
+    if (id !== boardRequest) return;
+    data = rows.sort((a, b) =>
+        (Number(b.total_points) || 0) - (Number(a.total_points) || 0) ||
+        String(a.rapper_name).localeCompare(String(b.rapper_name), "fa"))
+      .map((x, i) => ({...x, rank:i + 1}));
+    loadedAt = Date.now();
+    setStatus("LIVE DATA CONNECTED", "ok");
+    $("updated").textContent = "· به‌روزرسانی " + new Date().toLocaleTimeString("fa-IR", {hour:"2-digit", minute:"2-digit"});
     render();
-
-    const updateTime = new Date().toLocaleTimeString("fa-IR",{
-      hour:"2-digit",
-      minute:"2-digit",
-      second:"2-digit"
-    });
-
-    lastUpdated.innerHTML =
-      'آخرین دریافت اطلاعات: <span>'+updateTime+'</span>';
-
-  }catch(error){
-    if(requestId !== categoryRequestId) return;
-    statusText.textContent = "CONNECTION ERROR";
-    list.innerHTML = '<div class="empty">ارتباط با سرور برقرار نشد. چند لحظه بعد دوباره تلاش کن.</div>';
-    countText.textContent = "خطا در دریافت اطلاعات";
+  } catch (e) {
+    if (id !== boardRequest) return;
+    setStatus("CONNECTION ERROR", "bad");
+    if (!data.length) showError();
   }
 }
 
+/* ---------- رأی ---------- */
 async function loadRappers(){
-  const requestId = ++rappersRequestId;
-  try{
-    const result = await fetchGetJsonWithRetry(`${API}/api/rappers`);
-    if(requestId !== rappersRequestId) return;
-
-    if(!result.success || !Array.isArray(result.rappers)){
-      throw new Error("Invalid rappers data");
-    }
-
-    rappers = result.rappers;
-    populateSelects();
-
-    if(refreshTelegramWebApp()){
-      showVoteMessage("حساب تلگرام شناسایی شد.","success");
-    }else{
-      showVoteMessage(getTelegramStatus(),"error");
-    }
-
-    updateCooldownUI();
-
-  }catch(error){
-    if(requestId !== rappersRequestId) return;
-    firstSelect.innerHTML = '<option value="">خطا در دریافت هنرمندان</option>';
-    secondSelect.innerHTML = '<option value="">خطا در دریافت هنرمندان</option>';
-    thirdSelect.innerHTML = '<option value="">خطا در دریافت هنرمندان</option>';
-
-    showVoteMessage(
-      "دریافت فهرست هنرمندان ناموفق بود. صفحه را دوباره بارگذاری کن.",
-      "error"
-    );
+  if (rappersReady || rappersLoading) return;
+  rappersLoading = true;
+  selects.forEach(s => s.replaceChildren(new Option("در حال دریافت...", "")));
+  try {
+    const rappers = await getList("/api/rappers", "rappers");
+    rappers.sort((a, b) => String(a.name).localeCompare(String(b.name), "fa"));
+    selects.forEach(s => s.replaceChildren(
+      new Option("انتخاب هنرمند...", ""),
+      ...rappers.map(r => new Option(r.name, r.id))));
+    rappersReady = true;
+  } catch (e) {
+    selects.forEach(s => s.replaceChildren(new Option("خطا در دریافت فهرست", "")));
+    say("فهرست هنرمندان دریافت نشد. دکمه «تلاش دوباره» را بزن.", "error");
+    $("msg").insertAdjacentHTML("beforeend", '<button class="ghost" data-retry>تلاش دوباره</button>');
   }
+  rappersLoading = false;
+  sync();
 }
 
-function populateSelects(){
-  const options = [
-    '<option value="">انتخاب هنرمند...</option>',
-    ...rappers.map(rapper=>
-      `<option value="${escapeHTML(rapper.id)}">${escapeHTML(rapper.name)}</option>`
-    )
-  ].join("");
-
-  firstSelect.innerHTML = options;
-  secondSelect.innerHTML = options;
-  thirdSelect.innerHTML = options;
+function say(text, type = ""){
+  $("msg").textContent = text;
+  $("msg").className = type;
 }
 
-/* اصلاح اصلی: اول تلگرام و شناسه کاربر، بعد محدودیت ۲۴ ساعته */
-[firstSelect,secondSelect,thirdSelect].forEach(select=>{
-  select.addEventListener("change",()=>{
+function sync(){
+  const left = remaining(cat);
+  const blocked = left > 0 || locked.has(cat);
+  const picks = selects.map(s => s.value);
 
-    const authenticated = refreshTelegramWebApp();
-
-    if(!authenticated){
-      showVoteMessage(getTelegramStatus(),"error");
-      updateVoteButtonState();
-      return;
-    }
-
-    const remaining = getRemainingSeconds(currentCategory);
-
-    if(remaining>0){
-      updateCooldownUI();
-
-      showVoteMessage(
-        "رأی شما در این لیگ قبلاً ثبت شده است. زمان باقی‌مانده در پایین نمایش داده می‌شود.",
-        "error"
-      );
-
-      return;
-    }
-
-    const validationError = validateSelections();
-
-    if(validationError){
-      showVoteMessage(validationError,"error");
-    }else{
-      showVoteMessage("انتخاب‌ها کامل است؛ آماده ثبت رأی هستی.","success");
-    }
-
-    updateVoteButtonState();
+  selects.forEach(s => {
+    s.disabled = blocked || sending || !rappersReady;
+    for (const o of s.options) o.disabled = !!o.value && o.value !== s.value && picks.includes(o.value);
   });
-});
+  tabs.forEach(t => t.disabled = sending);
+  $("submit").disabled = blocked || sending || !authed() || !picks.every(Boolean) || new Set(picks).size !== 3;
+  $("submit").textContent = sending ? "در حال ثبت..." : "ثبت رأی";
+
+  $("cool").hidden = !blocked;
+  $("coolText").textContent = left ? "رأی تو در این لیگ ثبت شده. رأی بعدی تا:" : "قبلاً در این لیگ رأی داده‌ای. بعداً دوباره سر بزن.";
+  $("timer").textContent = left
+    ? [left / 3600, left % 3600 / 60, left % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":")
+    : "";
+}
+
+function confirmVote(text){
+  return new Promise(done => {
+    try {
+      if (tg.isVersionAtLeast("6.2")) tg.showConfirm(text, done);
+      else done(true);
+    } catch (e) { done(true); }
+  });
+}
 
 async function submitVote(){
-  if(sendingVote) return;
+  if (sending || !authed() || remaining(cat) || locked.has(cat)) return;
+  const picks = selects.map(s => s.value);
+  if (!picks.every(Boolean) || new Set(picks).size !== 3) return;
+  const c = cat;
+  sending = true;
+  say("");
+  sync();
+  const names = selects.map((s, i) => (i + 1) + ". " + s.selectedOptions[0].text).join("\n");
 
-  refreshTelegramWebApp();
-
-  if(!isTelegramAuthenticated()){
-    showVoteMessage(getTelegramStatus(),"error");
-    updateVoteButtonState();
-    return;
-  }
-
-  if(getRemainingSeconds(currentCategory)>0){
-    updateCooldownUI();
-    return;
-  }
-
-  const validationError = validateSelections();
-
-  if(validationError){
-    showVoteMessage(validationError,"error");
-    return;
-  }
-
-  const submittedCategory = currentCategory;
-
-  sendingVote = true;
-  updateVoteButtonState();
-  voteButton.textContent = "SENDING VOTE...";
-  hideVoteMessage();
-
-  try{
-    const response = await fetch(`${API}/api/vote`,{
+  try {
+    if (!await confirmVote(`ثبت رأی در ${CATS[c].title}؟\n${names}`.slice(0, 256))) return;
+    const r = await request(API + "/api/vote", {
       method:"POST",
-      headers:{
-        "Content-Type":"application/json",
-        "X-Telegram-Init-Data":tg.initData
-      },
-      body:JSON.stringify({
-        category_id:submittedCategory,
-        first_rapper_id:firstSelect.value,
-        second_rapper_id:secondSelect.value,
-        third_rapper_id:thirdSelect.value
-      })
-    });
+      headers:{"Content-Type":"application/json", "X-Telegram-Init-Data":tg.initData},
+      body:JSON.stringify({category_id:c, first_rapper_id:picks[0], second_rapper_id:picks[1], third_rapper_id:picks[2]})
+    }, 15000);
+    const code = [r.body.error, r.body.details, r.body.code, r.body.message].join(" ").toUpperCase();
 
-    const result = await response.json();
-
-    const errorCode = String(
-      result.error ||
-      result.details ||
-      result.code ||
-      result.message ||
-      ""
-    );
-
-    const isCooldown =
-      response.status===429 ||
-      errorCode.includes("VOTE_COOLDOWN") ||
-      (
-        result.success===false &&
-        errorCode.toUpperCase().includes("COOLDOWN")
-      );
-
-    if(isCooldown){
-      setCooldown(submittedCategory,result);
-
-      if(getRemainingSeconds(submittedCategory)>0){
-        showVoteMessage(
-          "شما قبلاً در این لیگ رأی داده‌اید. زمان باقی‌مانده در پایین نمایش داده می‌شود.",
-          "error"
-        );
-      }else{
-        showCooldownWithoutTimer();
-      }
-
-      if(tg && tg.HapticFeedback){
-        tg.HapticFeedback.notificationOccurred("warning");
-      }
-
-      return;
+    if (r.status === 429 || (r.body.success !== true && code.includes("COOLDOWN"))) {
+      const deadline = readDeadline(r.body);
+      if (deadline) saveCooldown(c, deadline); else locked.add(c);
+      say("در این لیگ قبلاً رأی داده‌ای.", "error");
+      tg.HapticFeedback?.notificationOccurred("warning");
+    } else if (r.ok && r.body.success) {
+      saveCooldown(c, readDeadline(r.body) || Date.now() + DAY);
+      selects.forEach(s => s.value = "");
+      say("رأی تو با موفقیت ثبت شد! 🎉", "success");
+      tg.HapticFeedback?.notificationOccurred("success");
+      loadBoard(true);
+    } else {
+      say(r.status === 401 || r.status === 403
+        ? "احراز هویت ناموفق بود. برنامه را ببند و دوباره از تلگرام باز کن."
+        : "ثبت رأی ناموفق بود. کمی بعد دوباره تلاش کن.", "error");
     }
-
-    if(!response.ok || !result.success){
-      throw new Error(result.details || result.error || "ثبت رأی ناموفق بود.");
-    }
-
-    showVoteMessage("رأی تو با موفقیت ثبت شد!","success");
-
-    if(tg && tg.HapticFeedback){
-      tg.HapticFeedback.notificationOccurred("success");
-    }
-
-    loadCategory(submittedCategory);
-
-  }catch(error){
-    showVoteMessage("خطا در ثبت رأی: "+error.message,"error");
-
-  }finally{
-    sendingVote = false;
-    voteButton.textContent = "SUBMIT MY VOTE";
-
-    if(!cooldownNotice){
-      updateCooldownUI();
-    }
+  } catch (e) {
+    say("پاسخی از سرور نرسید و معلوم نیست رأی ثبت شده یا نه. اینترنت را بررسی کن و دوباره بزن.", "error");
+  } finally {
+    sending = false;
+    sync();
   }
 }
 
-document.querySelectorAll(".tab").forEach(button=>{
-  button.addEventListener("click",()=>{
-    loadCategory(button.dataset.category);
-  });
-});
-
-search.addEventListener("input",render);
-
-moreButton.addEventListener("click",()=>{
-  showAll = !showAll;
-  render();
-});
-
-voteButton.addEventListener("click",submitVote);
-
-/* راه‌اندازی اولیه */
-loadStoredCooldowns();
-
-function checkTelegramConnection(){
-  const authenticated = refreshTelegramWebApp();
-
-  updateVoteButtonState();
-
-  if(authenticated){
-    updateAuthenticationMessage();
-  }else if(
-    !voteMessage.classList.contains("show") ||
-    voteMessage.textContent.includes("کتابخانه تلگرام") ||
-    voteMessage.textContent.includes("اطلاعات احراز هویت") ||
-    voteMessage.textContent.includes("محیط Telegram")
-  ){
-    showVoteMessage(getTelegramStatus(),"error");
-  }
+/* ---------- رویدادها ---------- */
+function switchTab(c){
+  cat = c;
+  showAll = false;
+  document.body.dataset.cat = c;
+  tabs.forEach(t => t.classList.toggle("active", t.dataset.c === c));
+  $("heading").textContent = CATS[c].title;
+  $("voteTitle").textContent = "رأی تو در " + CATS[c].title;
+  $("voteHelp").textContent = CATS[c].help;
+  $("search").value = "";
+  selects.forEach(s => s.value = "");
+  say("");
+  sync();
+  loadBoard();
 }
 
-window.addEventListener("telegram-webapp-ready",checkTelegramConnection);
-window.addEventListener("focus",checkTelegramConnection);
-window.addEventListener("pageshow",checkTelegramConnection);
-
-document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden){
-    checkTelegramConnection();
-  }
+tabs.forEach(t => t.onclick = () => { if (t.dataset.c !== cat) switchTab(t.dataset.c); });
+selects.forEach(s => s.onchange = () => { say(""); sync(); });
+$("submit").onclick = submitVote;
+$("search").oninput = () => { if (data.length) render(); };
+$("more").onclick = () => { showAll = !showAll; render(); };
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-retry]")) return;
+  say("");
+  loadBoard();
+  loadRappers();
 });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  loadTelegram();
+  loadRappers();
+  if (Date.now() - loadedAt > 60000) loadBoard(data.length > 0);
+});
+setInterval(() => { if (cooldowns[cat]) sync(); if (cooldowns[cat] && !remaining(cat)) delete cooldowns[cat]; }, 1000);
 
-/* بررسی دوره‌ای اتصال تلگرام */
-const telegramMonitor = setInterval(()=>{
-  checkTelegramConnection();
-
-  if(isTelegramAuthenticated()){
-    clearInterval(telegramMonitor);
-  }
-},1000);
-
-/* به‌روزرسانی شمارش معکوس */
-setInterval(()=>{
-  if(getRemainingSeconds(currentCategory)>0){
-    updateCooldownUI();
-  }
-},1000);
-
-loadCategory("hottest");
+loadCooldowns();
+switchTab("hottest");
 loadRappers();
-
+loadTelegram();
 </script>
 </body>
 </html>
