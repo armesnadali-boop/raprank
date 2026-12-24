@@ -94,6 +94,15 @@ const CATS = {
   legendary: {title:"👑 LEGENDARY",     help:"سه اسطوره‌ی رپ از نظر خودت را انتخاب کن."},
   disliked:  {title:"💀 MOST DISLIKED", help:"سه هنرمندی که کمتر از همه دوست داری را انتخاب کن."}
 };
+// اسم انگلیسی هنرمندهایی که فقط اسم فارسی دارند
+const EN = {
+  "آرمان اپیکور":"Arman Epicure", "امیر اپیکور":"Amir Epicure", "ایمان اپیکور":"Iman Epicure",
+  "حسین اپیکور":"Hossein Epicure", "بابی سالار":"Bobby Salar", "پیاده":"Piadeh",
+  "حسام تی ام":"Hesam TM", "حسین تی ام":"Hossein TM", "خجسه":"Khojaseh",
+  "متین فتاحی":"Matin Fattahi", "مشکی":"Meshki"
+};
+const withEnglish = n => EN[n] ? `${n} (${EN[n]})` : n;
+
 const $ = id => document.getElementById(id);
 const selects = [$("p1"), $("p2"), $("p3")];
 const tabs = [...document.querySelectorAll(".tab")];
@@ -251,7 +260,7 @@ async function loadBoard(quiet){
     data = rows.sort((a, b) =>
         (Number(b.total_points) || 0) - (Number(a.total_points) || 0) ||
         String(a.rapper_name).localeCompare(String(b.rapper_name), "fa"))
-      .map((x, i) => ({...x, rank:i + 1}));
+      .map((x, i) => ({...x, rank:i + 1, rapper_name:withEnglish(x.rapper_name)}));
     loadedAt = Date.now();
     setStatus("LIVE DATA CONNECTED", "ok");
     $("updated").textContent = "· به‌روزرسانی " + new Date().toLocaleTimeString("fa-IR", {hour:"2-digit", minute:"2-digit"});
@@ -273,7 +282,7 @@ async function loadRappers(){
     rappers.sort((a, b) => String(a.name).localeCompare(String(b.name), "fa"));
     selects.forEach(s => s.replaceChildren(
       new Option("انتخاب هنرمند...", ""),
-      ...rappers.map(r => new Option(r.name, r.id))));
+      ...rappers.map(r => new Option(withEnglish(r.name), r.id))));
     rappersReady = true;
   } catch (e) {
     selects.forEach(s => s.replaceChildren(new Option("خطا در دریافت فهرست", "")));
