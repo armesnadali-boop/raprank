@@ -120,7 +120,7 @@ const tabs = [...document.querySelectorAll(".tab")];
 
 let tg = null, cat = "hottest", data = [], showAll = false, sending = false;
 let cooldowns = {}, userKey = "", tracked = false, rappersReady = false, rappersLoading = false;
-let boardRequest = 0, loadedAt = 0;
+let boardRequest = 0, loadedAt = 0, photoBase = API + "/img/";
 const locked = new Set(); // محدودیتی که سرور زمانش را اعلام نکرده
 
 /* ---------- تلگرام ---------- */
@@ -211,11 +211,14 @@ async function request(url, options = {}, ms = 10000){
   } finally { clearTimeout(timer); }
 }
 
-async function getList(path, key){
+async function getList(path, key, onBody){
   for (let attempt = 1; ; attempt++) {
     try {
       const r = await request(API + path);
-      if (r.ok && r.body.success && Array.isArray(r.body[key])) return r.body[key];
+      if (r.ok && r.body.success && Array.isArray(r.body[key])) {
+        onBody?.(r.body);
+        return r.body[key];
+      }
       throw new Error("bad response");
     } catch (e) {
       if (attempt === 2) throw e;
@@ -252,27 +255,38 @@ function render(){
     const points = Number(x.total_points) || 0;
     const cls = (x.rank <= 3 ? " top" : "") + (x.rank === 1 ? " r1" : "");
     return `<div class="row${cls}"><i style="width:${Math.max(0, points / max * 100)}%"></i>
-      <span class="rank">${x.rank}</span><span class="ava">${escapeHTML(Array.from(x.rapper_name || "?")[0])}<img src="${API}/img/${encodeURIComponent(x.rapper_id)}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><span class="name">${escapeHTML(x.rapper_name)}</span>
+      <span class="rank">${x.rank}</span><span class="ava">${escapeHTML(Array.from(x.rapper_name || "?")[0])}<img src="${escapeHTML(photoBase)}${encodeURIComponent(x.rapper_id)}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><span class="name">${escapeHTML(x.rapper_name)}</span>
       <span class="points">${points.toLocaleString("en-US")}<small>امتیاز</small></span></div>`;
   }).join("") || '<div class="box">هنرمندی پیدا نشد.</div>';
 }
 
-async function loadBoard(quiet){
+async function loadBoard(quiet, fresh){
   const id = ++boardRequest, c = cat;
   if (!quiet) {
     data = [];
     $("list").innerHTML = '<div class="box">در حال دریافت رتبه‌بندی...</div>';
     $("count").textContent = $("updated").textContent = "";
     $("more").hidden = true;
+    // نمایش فوری آخرین رتبه‌بندی ذخیره‌شده
+    try {
+      const saved = JSON.parse(localStorage.getItem("raprank_board_" + c));
+      if (saved?.data?.length) {
+        data = saved.data;
+        photoBase = saved.photoBase || photoBase;
+        render();
+      }
+    } catch (e) {}
   }
   try {
-    const rows = await getList("/api/leaderboard?category=" + c, "leaderboard");
+    const rows = await getList("/api/leaderboard?category=" + c + (fresh ? "&fresh=1" : ""), "leaderboard",
+      body => { if (body.photo_base) photoBase = body.photo_base; });
     if (id !== boardRequest) return;
     data = rows.sort((a, b) =>
         (Number(b.total_points) || 0) - (Number(a.total_points) || 0) ||
         String(a.rapper_name).localeCompare(String(b.rapper_name), "fa"))
       .map((x, i) => ({...x, rank:i + 1, rapper_name:withEnglish(x.rapper_name)}));
     loadedAt = Date.now();
+    try { localStorage.setItem("raprank_board_" + c, JSON.stringify({data, photoBase})); } catch (e) {}
     setStatus("LIVE DATA CONNECTED", "ok");
     $("updated").textContent = "· به‌روزرسانی " + new Date().toLocaleTimeString("fa-IR", {hour:"2-digit", minute:"2-digit"});
     render();
@@ -367,7 +381,7 @@ async function submitVote(){
       selects.forEach(s => s.value = "");
       say("رأی تو با موفقیت ثبت شد! 🎉", "success");
       tg.HapticFeedback?.notificationOccurred("success");
-      loadBoard(true);
+      loadBoard(true, true);
     } else {
       say(r.status === 401 || r.status === 403
         ? "احراز هویت ناموفق بود. برنامه را ببند و دوباره از تلگرام باز کن."
