@@ -65,6 +65,12 @@ input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--l
 .top .ava::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(var(--accent),transparent 35%,#fff 50%,var(--accent) 60%,transparent 85%,var(--accent));-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));}
 @media(prefers-reduced-motion:reduce){*,.top .ava::before{animation:none!important}}
 .row{content-visibility:auto;contain-intrinsic-size:auto 80px}
+#share{margin-top:16px;text-align:center;font-size:13px;font-weight:800}
+#share div{display:flex;gap:8px;margin-top:10px}
+#share button{flex:1;padding:12px 4px;border-radius:11px;border:1px solid var(--accent);background:var(--panel2);font-size:12px;font-weight:800}
+#card{position:fixed;inset:0;z-index:9;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;font-size:12px}
+#card img{max-width:100%;max-height:68%;border-radius:14px}
+#card button{margin:0}
 </style>
 </head>
 <body data-cat="hottest">
@@ -94,8 +100,17 @@ input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--l
   <button id="submit" disabled>ثبت رأی</button>
   <div id="msg" role="status"></div>
   <div id="cool" hidden><span id="coolText"></span><span id="timer"></span></div>
+  <div id="share" hidden>رأیت را به اشتراک بگذار
+    <div><button id="shareTg">تلگرام</button><button id="shareWa">واتساپ</button><button id="shareIg">استوری اینستاگرام</button></div>
+  </div>
 </section>
 </main>
+<div id="card" hidden>
+  <img id="cardImg" alt="کارت رأی من">
+  <div>عکس را نگه دار و ذخیره کن (یا اسکرین‌شات بگیر)، بعد در استوری بگذار.</div>
+  <button class="ghost" id="cardSend" hidden>ارسال تصویر</button>
+  <button class="ghost" id="cardClose">بستن</button>
+</div>
 
 <script>
 const API = "https://gentle-shape-be15.armnadalies.workers.dev";
@@ -337,6 +352,7 @@ function sync(){
   $("submit").textContent = sending ? "در حال ثبت..." : "ثبت رأی";
 
   $("cool").hidden = !blocked;
+  $("share").hidden = !blocked;
   $("coolText").textContent = left ? "رأی تو در این لیگ ثبت شده. رأی بعدی تا:" : "قبلاً در این لیگ رأی داده‌ای. بعداً دوباره سر بزن.";
   $("timer").textContent = left
     ? [left / 3600, left % 3600 / 60, left % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":")
@@ -362,6 +378,8 @@ async function submitVote(){
   sync();
   const names = selects.map((s, i) => (i + 1) + ". " + s.selectedOptions[0].text).join("\n");
 
+  const chosen = selects.map(s => ({id:s.value, name:s.selectedOptions[0].text}));
+
   try {
     if (!await confirmVote(`ثبت رأی در ${CATS[c].title}؟\n${names}`.slice(0, 256))) return;
     const r = await request(API + "/api/vote", {
@@ -378,6 +396,7 @@ async function submitVote(){
       tg.HapticFeedback?.notificationOccurred("warning");
     } else if (r.ok && r.body.success) {
       saveCooldown(c, readDeadline(r.body) || Date.now() + DAY);
+      try { localStorage.setItem(userKey + "_vote_" + c, JSON.stringify({picks:chosen, at:Date.now()})); } catch (e) {}
       selects.forEach(s => s.value = "");
       say("رأی تو با موفقیت ثبت شد! 🎉", "success");
       tg.HapticFeedback?.notificationOccurred("success");
@@ -394,6 +413,99 @@ async function submitVote(){
     sync();
   }
 }
+
+/* ---------- اشتراک‌گذاری ---------- */
+let botLink = "", cardFile = null;
+request(API + "/api/bot").then(r => { if (r.body.username) botLink = "https://t.me/" + r.body.username; }).catch(() => {});
+
+function myVote(c){
+  try {
+    const v = JSON.parse(localStorage.getItem(userKey + "_vote_" + c));
+    return v && Date.now() - v.at < DAY ? v.picks : null;
+  } catch (e) { return null; }
+}
+
+function shareText(){
+  const picks = myVote(cat);
+  const list = picks ? "\n" + picks.map((p, i) => ["🥇","🥈","🥉"][i] + " " + p.name).join("\n") : "";
+  return `من توی لیگ ${CATS[cat].title} رپ‌رنک رأی دادم!${list}\nتو هم رأیت را ثبت کن 👇`;
+}
+
+const loadImage = src => new Promise(done => {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => done(img);
+  img.onerror = () => done(null);
+  setTimeout(() => done(null), 5000);
+  img.src = src;
+});
+
+async function makeCard(){
+  const picks = myVote(cat), c = cat;
+  const color = {hottest:"#ff3d5a", legendary:"#f6c453", disliked:"#a78bfa"}[c];
+  const photos = await Promise.all((picks || []).map(p => loadImage(photoBase + p.id + ".webp?share=1")));
+  const cv = document.createElement("canvas");
+  cv.width = 1080; cv.height = 1920;
+  const x = cv.getContext("2d");
+  const text = (t, px, py, size, fill = "#fff", align = "center") => {
+    x.font = `900 ${size}px Vazirmatn, Tahoma, sans-serif`;
+    x.fillStyle = fill; x.textAlign = align;
+    x.fillText(t, px, py, align === "center" ? 960 : 600);
+  };
+  x.fillStyle = "#09090d"; x.fillRect(0, 0, 1080, 1920);
+  const glow = x.createRadialGradient(540, 0, 0, 540, 0, 1100);
+  glow.addColorStop(0, color + "66"); glow.addColorStop(1, color + "00");
+  x.fillStyle = glow; x.fillRect(0, 0, 1080, 1920);
+  text("RAPRANK", 540, 250, 150);
+  text(CATS[c].title, 540, 390, 70, color);
+  x.direction = "rtl";
+  text(picks ? "انتخاب‌های من" : "من رأی دادم!", 540, 510, 52);
+  (picks || []).forEach((p, i) => {
+    const y = 600 + i * 320;
+    x.fillStyle = "#13131b"; x.fillRect(80, y, 920, 270);
+    x.save(); x.beginPath(); x.arc(855, y + 135, 110, 0, 7); x.clip();
+    x.fillStyle = color; x.fillRect(745, y + 25, 220, 220);
+    if (photos[i]) x.drawImage(photos[i], 745, y + 25, 220, 220);
+    x.restore();
+    text(["🥇","🥈","🥉"][i], 180, y + 165, 90);
+    text(p.name.replace(/\s*\(.*\)/, ""), 710, y + 130, 56, "#fff", "right");
+    const en = p.name.match(/\((.*)\)/);
+    if (en) text(en[1], 710, y + 205, 40, "#9a9aa8", "right");
+  });
+  text("تو هم رأیت را ثبت کن", 540, 1700, 56);
+  x.direction = "ltr";
+  if (botLink) text(botLink.replace("https://", ""), 540, 1800, 48, color);
+  return cv;
+}
+
+async function openCard(){
+  const cv = await makeCard();
+  cardFile = null;
+  try {
+    $("cardImg").src = cv.toDataURL("image/png");
+    cv.toBlob(b => {
+      cardFile = new File([b], "raprank.png", {type:"image/png"});
+      $("cardSend").hidden = !navigator.canShare?.({files:[cardFile]});
+    });
+    $("card").hidden = false;
+  } catch (e) { say("ساخت تصویر ممکن نشد.", "error"); }
+}
+
+function openShare(kind){
+  if (!botLink) return say("چند ثانیه دیگر دوباره امتحان کن.", "error");
+  const url = kind === "tg"
+    ? `https://t.me/share/url?url=${encodeURIComponent(botLink)}&text=${encodeURIComponent(shareText())}`
+    : `https://wa.me/?text=${encodeURIComponent(shareText() + "\n" + botLink)}`;
+  if (kind === "tg" && tg?.openTelegramLink) tg.openTelegramLink(url);
+  else if (tg?.openLink) tg.openLink(url);
+  else window.open(url, "_blank");
+}
+
+$("shareTg").onclick = () => openShare("tg");
+$("shareWa").onclick = () => openShare("wa");
+$("shareIg").onclick = openCard;
+$("cardClose").onclick = () => { $("card").hidden = true; };
+$("cardSend").onclick = () => { if (cardFile) navigator.share({files:[cardFile]}).catch(() => {}); };
 
 /* ---------- رویدادها ---------- */
 function switchTab(c){
