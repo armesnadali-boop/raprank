@@ -60,11 +60,11 @@ input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--l
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* افکت عکس‌ها */
 .ava{isolation:isolate}
-.ava img{filter:grayscale(1) contrast(1.18) brightness(1.05)}
-.ava::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(145deg,var(--accent),transparent 75%);mix-blend-mode:color;pointer-events:none}
-.top .ava::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(var(--accent),transparent 35%,#fff 50%,var(--accent) 60%,transparent 85%,var(--accent));-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));animation:spin 3.5s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+.ava img{filter:grayscale(1) contrast(1.15)}
+.ava::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(145deg,var(--accent),transparent 75%);opacity:.22;pointer-events:none}
+.top .ava::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(var(--accent),transparent 35%,#fff 50%,var(--accent) 60%,transparent 85%,var(--accent));-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));}
 @media(prefers-reduced-motion:reduce){*,.top .ava::before{animation:none!important}}
+.row{content-visibility:auto;contain-intrinsic-size:auto 80px}
 </style>
 </head>
 <body data-cat="hottest">
