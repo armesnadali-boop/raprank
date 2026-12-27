@@ -56,7 +56,7 @@ p.note{color:#8d8d9b;font-size:11px}
   <p class="note">نمره‌ها بر اساس رأی مردم ساخته شده و فقط برای بازی است.</p>
 </main>
 <script>
-const API = "https://gentle-shape-be15.armnadalies.workers.dev";
+const API = "https://raprank.armnadalies.workers.dev";
 const SKILLS = ["لیریک","فلو","صدا","اجرا","خلاقیت"];
 const $ = id => document.getElementById(id);
 let rappers = [], deck = [], round, wins, losses, used, mine, theirs, busy;
