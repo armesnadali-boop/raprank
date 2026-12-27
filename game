@@ -34,17 +34,26 @@ button:disabled{opacity:.25}
 [hidden]{display:none}
 p.note{color:#8d8d9b;font-size:11px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#intro{position:fixed;inset:0;z-index:5;background:#09090df5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:30px;line-height:2.2;font-weight:800}
+#intro[hidden]{display:none}
+#go{width:100%;max-width:300px;background:#ff3d5a;border:0;padding:15px;font-size:16px}
 </style>
 </head>
 <body>
+<div id="intro">
+  <h1>RAP<span>BATTLE</span></h1>
+  <p>این بازی فقط جهت سرگرمی است<br>و قدرت رپرها بر اساس رأی‌های شما اندازه‌گیری شده.</p>
+  <button id="go">شروع بازی</button>
+</div>
 <main>
+  <a id="back" href="./" style="display:block;text-align:right;color:#aaa;text-decoration:none;font-size:13px;margin-bottom:6px">→ برگشت به رتبه‌بندی</a>
   <h1>RAP<span>BATTLE</span></h1>
   <div class="score"><span id="me"></span><span id="round"></span><span id="cpu"></span></div>
   <div class="arena"><div class="card" id="mine"></div><div class="card" id="theirs"></div></div>
   <div id="msg">در حال آماده‌سازی کارت‌ها...</div>
   <div class="skills" id="skills"></div>
   <button id="next" hidden></button>
-  <p class="note">امتیاز کارت‌ها تصادفی و فقط برای بازی است.</p>
+  <p class="note">نمره‌ها بر اساس رأی مردم ساخته شده و فقط برای بازی است.</p>
 </main>
 <script>
 const API = "https://gentle-shape-be15.armnadalies.workers.dev";
@@ -59,7 +68,24 @@ const shuffle = a => {
   }
   return a;
 };
-const makeCard = r => ({...r, stats:SKILLS.map(() => 45 + Math.floor(Math.random() * 55))});
+// نمره‌های دستی: اسم انگلیسی: [لیریک, فلو, صدا, اجرا, خلاقیت]
+// هر رپری که اینجا نباشد، نمره‌اش از رأی مردم ساخته می‌شود.
+const STATS = {
+  // "Yas": [95, 88, 85, 82, 84],
+};
+let photoBase = API + "/img/";
+
+const englishName = n => n.match(/\(([^()]*)\)\s*$/)?.[1] || n;
+// عدد ثابت ۰ تا ۱۰ برای هر رپر و هر اسکیل
+const seed = text => [...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 1000003, 7) % 11;
+
+function makeCard(r){
+  const base = 62 + 28 * Math.sqrt(r.points / r.max);
+  return {...r, stats:STATS[englishName(r.name)] || SKILLS.map((s, i) =>
+    Math.min(99, Math.round(base + seed(r.id + i) - 5)))};
+}
+
+const photoUrl = r => photoBase + r.id + ".webp";
 
 function draw(el, card, chosen){
   el.className = "card flip" + (card ? "" : " back");
@@ -76,7 +102,7 @@ function draw(el, card, chosen){
   const img = photo.appendChild(new Image());
   img.alt = "";
   img.onerror = () => img.remove();
-  img.src = API + "/img/" + card.id + ".webp";
+  img.src = photoUrl(card);
   add("name", card.name);
   SKILLS.forEach((s, i) => {
     const row = add("stat" + (i === chosen ? " on" : ""), "");
@@ -138,6 +164,8 @@ function play(i){
 function start(){
   round = 1; wins = 0; losses = 0; used = new Set();
   deck = shuffle([...rappers]);
+  // عکس ده کارت این بازی از قبل دانلود می‌شود
+  deck.slice(-10).forEach(r => { new Image().src = photoUrl(r); });
   deal();
 }
 
@@ -152,18 +180,25 @@ async function load(){
   $("next").hidden = true;
   $("msg").textContent = "در حال آماده‌سازی کارت‌ها...";
   try {
-    const data = await (await fetch(API + "/api/rappers")).json();
-    if (!data.success || data.rappers.length < 10) throw new Error("bad data");
-    rappers = data.rappers;
+    const boards = await Promise.all(["hottest", "legendary"].map(async c =>
+      (await fetch(API + "/api/leaderboard?category=" + c)).json()));
+    if (boards.some(b => !b.success) || boards[0].leaderboard.length < 10) throw new Error("bad data");
+    photoBase = boards[0].photo_base || photoBase;
+    const points = new Map();
+    boards.forEach(b => b.leaderboard.forEach(x =>
+      points.set(x.rapper_id, (points.get(x.rapper_id) || 0) + Number(x.total_points || 0))));
+    const max = Math.max(1, ...points.values());
+    rappers = boards[0].leaderboard.map(x => ({id:x.rapper_id, name:x.rapper_name, points:points.get(x.rapper_id), max}));
     start();
   } catch (e) {
-    $("msg").textContent = "ارتباط با سرور برقرار نشد.";
+    $("msg").textContent = "ارتباط با سرور برقرار نشد. [" + e.name + ": " + e.message + " | " + location.protocol + "//" + location.host + "]";
     $("next").textContent = "تلاش دوباره";
     $("next").hidden = false;
   }
 }
 
-window.Telegram?.WebApp?.expand();
+$("go").onclick = () => { $("intro").hidden = true; };
+$("back").href = "./" + location.hash;
 load();
 </script>
 </body>
