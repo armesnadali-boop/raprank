@@ -180,15 +180,47 @@ async function load(){
   $("next").hidden = true;
   $("msg").textContent = "در حال آماده‌سازی کارت‌ها...";
   try {
-    const boards = await Promise.all(["hottest", "legendary"].map(async c =>
-      (await fetch(API + "/api/leaderboard?category=" + c)).json()));
-    if (boards.some(b => !b.success) || boards[0].leaderboard.length < 10) throw new Error("bad data");
-    photoBase = boards[0].photo_base || photoBase;
-    const points = new Map();
-    boards.forEach(b => b.leaderboard.forEach(x =>
-      points.set(x.rapper_id, (points.get(x.rapper_id) || 0) + Number(x.total_points || 0))));
-    const max = Math.max(1, ...points.values());
-    rappers = boards[0].leaderboard.map(x => ({id:x.rapper_id, name:x.rapper_name, points:points.get(x.rapper_id), max}));
+    // هر سه لیگ خوانده می‌شوند؛ بازی از مجموعه رپرهای هر سه لیگ استفاده می‌کند.
+    const categories = ["hottest", "legendary", "disliked"];
+    const boards = await Promise.all(categories.map(async c => {
+      const response = await fetch(API + "/api/leaderboard?category=" + c, {
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status + " (" + c + ")");
+      return response.json();
+    }));
+
+    if (boards.some(b => !b || !b.success || !Array.isArray(b.leaderboard))) {
+      throw new Error("دریافت اطلاعات یکی از لیگ‌ها ناموفق بود");
+    }
+
+    photoBase = boards.find(b => b.photo_base)?.photo_base || photoBase;
+
+    // رپرهای تکراری بین لیگ‌ها فقط یک بار وارد بازی می‌شوند؛
+    // امتیاز سه لیگ برای ساخت قدرت کارت‌ها با هم جمع می‌شود.
+    const rapperMap = new Map();
+    boards.forEach(board => {
+      board.leaderboard.forEach(item => {
+        if (!item.rapper_id) return;
+        const id = item.rapper_id;
+        const current = rapperMap.get(id) || {
+          id,
+          name: item.rapper_name || "بدون نام",
+          points: 0
+        };
+        current.points += Number(item.total_points || 0);
+        if (!current.name && item.rapper_name) current.name = item.rapper_name;
+        rapperMap.set(id, current);
+      });
+    });
+
+    const combined = [...rapperMap.values()];
+    if (combined.length < 10) {
+      throw new Error("تعداد رپرهای قابل استفاده در سه لیگ کمتر از ۱۰ نفر است");
+    }
+
+    const max = Math.max(1, ...combined.map(r => r.points));
+    rappers = combined.map(r => ({ ...r, max }));
     start();
   } catch (e) {
     $("msg").textContent = "ارتباط با سرور برقرار نشد. [" + e.name + ": " + e.message + " | " + location.protocol + "//" + location.host + "]";
