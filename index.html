@@ -71,6 +71,9 @@ input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--l
 #card{position:fixed;inset:0;z-index:9;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;font-size:12px}
 #card img{max-width:100%;max-height:68%;border-radius:14px}
 #card button{margin:0}
+.rank small{display:block;font:800 10px Arial,sans-serif;margin-top:3px;direction:ltr}
+.rank .up{color:var(--green)}
+.rank .down{color:#ff4d67}
 </style>
 </head>
 <body data-cat="hottest">
@@ -257,6 +260,13 @@ function showError(){
   $("list").innerHTML = '<div class="box">ارتباط با سرور برقرار نشد.<button class="ghost" data-retry>تلاش دوباره</button></div>';
 }
 
+function arrow(move, points){
+  if (!points) return "";
+  if (move > 0) return `<small class="up">▲${Number(move)}</small>`;
+  if (move < 0) return `<small class="down">▼${-Number(move)}</small>`;
+  return "<small>—</small>";
+}
+
 function render(){
   const q = normalize($("search").value);
   const found = data.filter(x => normalize(x.rapper_name).includes(q));
@@ -271,7 +281,7 @@ function render(){
     const points = Number(x.total_points) || 0;
     const cls = (x.rank <= 3 ? " top" : "") + (x.rank === 1 ? " r1" : "");
     return `<div class="row${cls}"><i style="width:${Math.max(0, points / max * 100)}%"></i>
-      <span class="rank">${x.rank}</span><span class="ava">${escapeHTML(Array.from(x.rapper_name || "?")[0])}<img src="${escapeHTML(photoBase)}${encodeURIComponent(x.rapper_id)}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><span class="name">${escapeHTML(x.rapper_name)}</span>
+      <span class="rank">${x.rank}${arrow(x.move, points)}</span><span class="ava">${escapeHTML(Array.from(x.rapper_name || "?")[0])}<img src="${escapeHTML(photoBase)}${encodeURIComponent(x.rapper_id)}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><span class="name">${escapeHTML(x.rapper_name)}</span>
       <span class="points">${points.toLocaleString("en-US")}<small>امتیاز</small></span></div>`;
   }).join("") || '<div class="box">هنرمندی پیدا نشد.</div>';
 }
@@ -298,8 +308,7 @@ async function loadBoard(quiet, fresh){
       body => { if (body.photo_base) photoBase = body.photo_base; });
     if (id !== boardRequest) return;
     data = rows.sort((a, b) =>
-        (Number(b.total_points) || 0) - (Number(a.total_points) || 0) ||
-        String(a.rapper_name).localeCompare(String(b.rapper_name), "fa"))
+        (Number(b.total_points) || 0) - (Number(a.total_points) || 0))
       .map((x, i) => ({...x, rank:i + 1, rapper_name:withEnglish(x.rapper_name)}));
     loadedAt = Date.now();
     try { localStorage.setItem("raprank_board_" + c, JSON.stringify({data, photoBase})); } catch (e) {}
@@ -540,6 +549,9 @@ document.addEventListener("visibilitychange", () => {
   if (Date.now() - loadedAt > 60000) loadBoard(data.length > 0);
 });
 setInterval(() => { if (cooldowns[cat]) sync(); if (cooldowns[cat] && !remaining(cat)) delete cooldowns[cat]; }, 1000);
+
+// به‌روزرسانی خودکار رتبه‌ها
+setInterval(() => { if (!document.hidden && data.length) loadBoard(true); }, 30000);
 
 loadCooldowns();
 switchTab("hottest");
