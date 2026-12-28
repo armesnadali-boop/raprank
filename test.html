@@ -79,6 +79,14 @@ input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--l
 #gameBox div{display:flex;gap:8px;margin-top:8px}
 #gameBox a,#gameBox button{flex:1;padding:12px 6px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:12px;font-weight:800;text-decoration:none}
 #gameBox a{background:var(--accent);color:#09090d;border:0}
+.after{display:flex;gap:8px;align-items:stretch;margin-top:14px}
+.after>div:not([hidden]){flex:1;min-width:0;margin:0;padding:12px 8px;border-radius:14px;border:1px solid var(--line);background:var(--panel2)}
+.after #timer{font-size:24px}
+#gameButtons{flex-direction:column}
+#gameBox #playLink{position:relative;overflow:hidden;padding:15px 6px;font-size:14px;color:#fff;background:linear-gradient(100deg,#ff3d5a,#7c3aed);box-shadow:0 0 18px #ff3d5a88}
+#playLink::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff7 50%,transparent 65%);transform:translateX(-100%);animation:shine 2.4s infinite}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+#gameBox #playLink.off{filter:grayscale(1);opacity:.4;pointer-events:none;box-shadow:none}
 </style>
 </head>
 <body data-cat="hottest">
@@ -112,8 +120,10 @@ input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--l
   <label for="p3">🥉 انتخاب سوم (۱ امتیاز)</label><select id="p3"></select>
   <button id="submit" disabled>ثبت رأی</button>
   <div id="msg" role="status"></div>
+  <div class="after">
   <div id="cool" hidden><span id="coolText"></span><span id="timer"></span></div>
   <div id="gameBox" hidden><span id="gameText"></span><div id="gameButtons"><button id="wait">⏳ صبر می‌کنم</button><a id="playLink">⚔️ بازی و رأی دوباره</a></div></div>
+  </div>
 </section>
 </main>
 <div id="card" dir="ltr" hidden>
@@ -377,9 +387,12 @@ function sync(){
   const bonus = game?.state === "won";
   const blocked = !bonus && (left > 0 || locked.has(cat));
   const offer = left > 0 && ["available", "playing"].includes(game?.state);
-  $("gameBox").hidden = !offer && !bonus;
-  $("gameButtons").hidden = !offer;
-  $("gameText").textContent = bonus ? "🏆 بردی! رأی جایزه‌ات را ثبت کن." : "۲۴ ساعت صبر می‌کنی، یا می‌خوای بازم رأی بدی؟";
+  const done = left > 0 && ["reward_used", "lost", "skipped"].includes(game?.state);
+  $("playLink").classList.toggle("off", done);
+  $("gameBox").hidden = !offer && !bonus && !done;
+  $("gameButtons").hidden = !offer && !done;
+  $("wait").hidden = done;
+  $("gameText").textContent = bonus ? "🏆 بردی! رأی جایزه‌ات را ثبت کن." : done ? "بازی این دور تمام شد." : "می‌خوای منتظر بمونی یا می‌خوای بازی کنی؟";
   $("playLink").href = "game-test.html?c=" + cat + location.hash;
   const picks = selects.map(s => s.value);
 
