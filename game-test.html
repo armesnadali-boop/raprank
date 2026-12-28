@@ -52,7 +52,7 @@ p.note{color:#8d8d9b;font-size:11px}
   <button id="go">شروع بازی</button>
 </div>
 <main>
-  <a id="back" href="test.html" style="display:block;text-align:right;color:#aaa;text-decoration:none;font-size:13px;margin-bottom:6px">→ برگشت به رتبه‌بندی</a>
+  <a id="back" href="./" style="display:block;text-align:right;color:#aaa;text-decoration:none;font-size:13px;margin-bottom:6px">→ برگشت به رتبه‌بندی</a>
   <h1>RAP<span>BATTLE</span></h1>
   <div class="score"><span id="me"></span><span id="round"></span><span id="cpu"></span></div>
   <div class="arena"><div class="card" id="mine"></div><div class="card" id="theirs"></div></div>
@@ -178,7 +178,7 @@ function start(){
 
 $("next").onclick = () => {
   if (league) {
-    if (over) return void (location.href = "test.html" + location.hash);
+    if (over) return void (location.href = "./?c=" + (new URLSearchParams(location.search).get("c") || "hottest") + location.hash);
     round++;
     return serverDeal(mine);
   }
@@ -283,7 +283,7 @@ async function load(){
 }
 
 $("go").onclick = () => { $("intro").hidden = true; };
-$("back").href = "test.html" + location.hash;
+$("back").href = "./?c=" + (new URLSearchParams(location.search).get("c") || "hottest") + location.hash;
 window.Telegram?.WebApp?.expand();
 league ? serverStart() : load();
 </script>
