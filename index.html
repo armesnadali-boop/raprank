@@ -101,7 +101,6 @@ input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--l
   <button class="tab" data-c="legendary">👑 LEGENDARY</button>
   <button class="tab" data-c="disliked">💀 MOST DISLIKED</button>
 </nav>
-<a class="battle" id="battle" href="game-test.html">⚔️ بازی RAPBATTLE</a>
 <h2 id="heading"></h2>
 <div class="meta"><span id="count"></span> <span id="updated"></span></div>
 <input id="search" type="search" placeholder="جست‌وجوی نام هنرمند..." aria-label="جست‌وجوی هنرمند" autocomplete="off">
@@ -606,8 +605,6 @@ setInterval(() => { if (cooldowns[cat]) sync(); if (cooldowns[cat] && !remaining
 // به‌روزرسانی خودکار رتبه‌ها
 setInterval(() => { if (!document.hidden && data.length) loadBoard(true); }, 30000);
 
-// اطلاعات ورود تلگرام همراه کاربر به صفحه بازی می‌رود
-$("battle").href = "game-test.html" + location.hash;
 
 loadCooldowns();
 switchTab("hottest");
