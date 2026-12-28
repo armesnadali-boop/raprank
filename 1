@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#09090d">
+<title>RAPRANK — THE PEOPLE DECIDE</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap">
+<style>
+:root{--bg:#09090d;--panel:#13131b;--panel2:#1b1b25;--text:#f5f5f7;--muted:#9a9aa8;--line:#292936;--accent:#ff3d5a;--green:#32d583;color-scheme:dark}
+body[data-cat=legendary]{--accent:#f6c453}
+body[data-cat=disliked]{--accent:#a78bfa}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(120% 45% at 50% 0,color-mix(in srgb,var(--accent) 22%,transparent),transparent) var(--bg);background-repeat:no-repeat;color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif}
+main{max-width:620px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
+header{text-align:center}
+.logo{font:900 italic clamp(40px,13vw,66px)/1 Arial Black,Arial,sans-serif;letter-spacing:-1px;direction:ltr}
+.logo span{color:var(--accent);text-shadow:0 0 28px var(--accent)}
+.tagline,.status{font-size:11px;color:var(--muted);margin-top:8px;direction:ltr}
+.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:6px}
+.status.ok:before{background:var(--green)}
+.status.bad:before{background:#ff3d5a}
+.tabs{display:flex;gap:4px;margin:20px 0;padding:4px;background:var(--panel);border-radius:14px;direction:ltr}
+button,select,input{font-family:inherit}
+button{cursor:pointer;color:var(--text)}
+button:disabled,select:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tab{flex:1;border:0;border-radius:11px;background:none;padding:12px 2px;font-size:11px;font-weight:800}
+.tab.active{background:var(--accent);color:#09090d}
+h2{font-size:18px;margin:0 0 4px}
+.meta{color:var(--muted);font-size:11px;margin-bottom:12px}
+input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px}
+#list{display:grid;gap:8px;margin-top:10px}
+.row{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:13px;min-height:62px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.row i{position:absolute;inset-block:0;right:0;background:color-mix(in srgb,var(--accent) 13%,transparent);transition:width .5s}
+.row>*:not(i){position:relative}
+.row.top{border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+.row.r1{min-height:84px;font-size:18px}
+.rank{width:30px;text-align:center;font:900 17px Arial,sans-serif;color:var(--muted)}
+.top .rank{color:var(--accent);font-size:23px}
+.ava{position:relative;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);font-size:17px;font-weight:900;color:var(--accent);box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px color-mix(in srgb,var(--accent) 45%,transparent);margin-inline:2px}
+.ava img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.top .ava{width:52px;height:52px;box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent),0 0 16px color-mix(in srgb,var(--accent) 55%,transparent)}
+.r1 .ava{width:66px;height:66px}
+.name{flex:1;min-width:0;font-weight:800;overflow-wrap:anywhere}
+.points{font:800 15px Arial,sans-serif;text-align:left}
+.points small{display:block;font:10px Vazirmatn,sans-serif;color:var(--muted)}
+.box{padding:22px;text-align:center;color:var(--muted);background:var(--panel);border-radius:14px;font-size:13px}
+.ghost{display:block;margin:14px auto 0;background:none;border:1px solid var(--line);border-radius:10px;padding:10px 20px}
+.vote{margin-top:30px;padding:18px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:18px}
+.vote label{display:block;font-size:13px;font-weight:800;margin:14px 0 6px}
+#submit{width:100%;margin-top:18px;padding:15px;border:0;border-radius:12px;background:var(--accent);color:#09090d;font-size:15px;font-weight:900}
+#msg{font-size:12px;line-height:2;text-align:center;margin-top:10px;color:var(--muted)}
+#msg.error{color:#ff8294}
+#msg.success{color:var(--green)}
+#cool{text-align:center;margin-top:16px;font-size:12px;color:var(--muted)}
+#timer{display:block;direction:ltr;font:900 32px Arial,sans-serif;color:var(--text);margin-top:6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* افکت عکس‌ها */
+.ava{isolation:isolate}
+.ava img{filter:grayscale(1) contrast(1.15)}
+.ava::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(145deg,var(--accent),transparent 75%);opacity:.22;pointer-events:none}
+.top .ava::before{content:"";position:absolute;inset:-5px;border-radius:50%;background:conic-gradient(var(--accent),transparent 35%,#fff 50%,var(--accent) 60%,transparent 85%,var(--accent));-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2px));}
+@media(prefers-reduced-motion:reduce){*,.top .ava::before{animation:none!important}}
+.row{content-visibility:auto;contain-intrinsic-size:auto 80px}
+#share{margin-top:16px;text-align:center;font-size:13px;font-weight:800}
+#share div{display:flex;gap:8px;margin-top:10px}
+#share button{flex:1;padding:12px 4px;border-radius:11px;border:1px solid var(--accent);background:var(--panel2);font-size:12px;font-weight:800}
+#card{position:fixed;inset:0;z-index:9;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;font-size:12px}
+#card img{max-width:100%;max-height:68%;border-radius:14px}
+#card button{margin:0}
+.rank small{display:block;font:800 10px Arial,sans-serif;margin-top:3px;direction:ltr}
+.rank .up{color:var(--green)}
+.rank .down{color:#ff4d67}
+.battle{display:block;margin:0 0 20px;padding:14px;border-radius:14px;text-align:center;text-decoration:none;font-weight:900;color:#fff;background:linear-gradient(100deg,#ff3d5a,#7c3aed)}
+#gameBox{margin-top:14px;text-align:center;font-size:13px;font-weight:800;line-height:2}
+#gameBox div{display:flex;gap:8px;margin-top:8px}
+#gameBox a,#gameBox button{flex:1;padding:12px 6px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:12px;font-weight:800;text-decoration:none}
+#gameBox a{background:var(--accent);color:#09090d;border:0}
+</style>
+</head>
+<body data-cat="hottest">
+<main>
+<header>
+  <div class="logo">RAP<span>RANK</span></div>
+  <div class="tagline">THE PEOPLE DECIDE</div>
+  <div class="status" id="status">CONNECTING</div>
+</header>
+<nav class="tabs">
+  <button class="tab active" data-c="hottest">🔥 HOTTEST</button>
+  <button class="tab" data-c="legendary">👑 LEGENDARY</button>
+  <button class="tab" data-c="disliked">💀 MOST DISLIKED</button>
+</nav>
+<a class="battle" id="battle" href="game-test.html">⚔️ بازی RAPBATTLE</a>
+<h2 id="heading"></h2>
+<div class="meta"><span id="count"></span> <span id="updated"></span></div>
+<input id="search" type="search" placeholder="جست‌وجوی نام هنرمند..." aria-label="جست‌وجوی هنرمند" autocomplete="off">
+<div id="list"></div>
+<button class="ghost" id="more" hidden></button>
+<div id="share" dir="ltr">SHARE THE TOP 10
+  <div><button id="shareTg">Telegram</button><button id="shareWa">WhatsApp</button><button id="shareIg">Instagram Story</button></div>
+  <p id="shareMsg" role="status"></p>
+</div>
+
+<section class="vote">
+  <h2 id="voteTitle"></h2>
+  <div class="meta" id="voteHelp"></div>
+  <label for="p1">🥇 انتخاب اول (۳ امتیاز)</label><select id="p1"></select>
+  <label for="p2">🥈 انتخاب دوم (۲ امتیاز)</label><select id="p2"></select>
+  <label for="p3">🥉 انتخاب سوم (۱ امتیاز)</label><select id="p3"></select>
+  <button id="submit" disabled>ثبت رأی</button>
+  <div id="msg" role="status"></div>
+  <div id="cool" hidden><span id="coolText"></span><span id="timer"></span></div>
+  <div id="gameBox" hidden><span id="gameText"></span><div id="gameButtons"><button id="wait">⏳ صبر می‌کنم</button><a id="playLink">⚔️ بازی و رأی دوباره</a></div></div>
+</section>
+</main>
+<div id="card" dir="ltr" hidden>
+  <img id="cardImg" alt="Top 10">
+  <div>Press and hold to save (or take a screenshot), then add it to your story.</div>
+  <button class="ghost" id="cardSend" hidden>Send image</button>
+  <button class="ghost" id="cardClose">Close</button>
+</div>
+
+<script>
+const API = "https://raprank-api2.armnadalies.workers.dev";
+const DAY = 86400000;
+const CATS = {
+  hottest:   {title:"🔥 HOTTEST",       help:"سه هنرمند داغ این روزها را انتخاب کن."},
+  legendary: {title:"👑 LEGENDARY",     help:"سه اسطوره‌ی رپ از نظر خودت را انتخاب کن."},
+  disliked:  {title:"💀 MOST DISLIKED", help:"سه هنرمندی که کمتر از همه دوست داری را انتخاب کن."}
+};
+// اسم انگلیسی هنرمندهایی که فقط اسم فارسی دارند
+const EN = {
+  "آرمان اپیکور":"Arman Epicure", "امیر اپیکور":"Amir Epicure", "ایمان اپیکور":"Iman Epicure",
+  "حسین اپیکور":"Hossein Epicure", "بابی سالار":"Bobby Salar", "پیاده":"Piadeh",
+  "حسام تی ام":"Hesam Tiem", "حسین تی ام":"Hossein Tiem", "خجسه":"Khojaseh",
+  "متین فتاحی":"Matin Fattahi", "مشکی":"Meshki"
+};
+const withEnglish = n => EN[n] ? `${n} (${EN[n]})` : n;
+
+const $ = id => document.getElementById(id);
+const selects = [$("p1"), $("p2"), $("p3")];
+const tabs = [...document.querySelectorAll(".tab")];
+
+let tg = null, cat = "hottest", data = [], showAll = false, sending = false;
+let cooldowns = {}, userKey = "", tracked = false, rappersReady = false, rappersLoading = false;
+let boardRequest = 0, loadedAt = 0, photoBase = API + "/img/";
+const locked = new Set(); // محدودیتی که سرور زمانش را اعلام نکرده
+const games = {}; // وضعیت بازی هر لیگ
+
+async function checkGame(){
+  const c = cat;
+  if (!authed()) return;
+  try {
+    const r = await request(API + "/api/game/status?category=" + c, {headers:{"X-Telegram-Init-Data":tg.initData}});
+    if (!r.body.success) return;
+    games[c] = r.body;
+    const deadline = Date.parse(r.body.retry_at);
+    if (deadline) saveCooldown(c, deadline);
+    else if (r.body.state === "none") delete cooldowns[c];
+    sync();
+  } catch (e) {}
+}
+
+/* ---------- تلگرام ---------- */
+let scriptLoading = false, retryDelay = 1000;
+function loadTelegram(){
+  if (window.Telegram?.WebApp) return onTelegram();
+  if (scriptLoading) return;
+  scriptLoading = true;
+  const s = document.createElement("script");
+  s.src = "https://telegram.org/js/telegram-web-app.js";
+  const fail = () => {
+    clearTimeout(timer);
+    s.onload = s.onerror = null;
+    s.remove();
+    setTimeout(() => { scriptLoading = false; loadTelegram(); }, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 30000);
+  };
+  const timer = setTimeout(fail, 8000);
+  s.onerror = fail;
+  s.onload = () => {
+    if (!window.Telegram?.WebApp) return fail();
+    clearTimeout(timer);
+    scriptLoading = false;
+    onTelegram();
+  };
+  document.head.appendChild(s);
+}
+
+const authed = () => !!tg?.initData;
+
+function onTelegram(){
+  const first = !tg;
+  tg = window.Telegram.WebApp;
+  if (first) {
+    try {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor("#09090d");
+      tg.setBackgroundColor("#09090d");
+    } catch (e) {}
+    loadCooldowns();
+    if (!authed()) say("برای رأی دادن، برنامه را از داخل تلگرام باز کن.", "error");
+  }
+  trackOpen();
+  sync();
+  checkGame();
+}
+
+function trackOpen(){
+  if (!authed() || tracked) return;
+  tracked = true;
+  fetch(API + "/api/analytics/app-open", {method:"POST", headers:{"X-Telegram-Init-Data":tg.initData}})
+    .catch(() => { tracked = false; });
+}
+
+/* ---------- محدودیت ۲۴ ساعته ---------- */
+function loadCooldowns(){
+  userKey = "raprank_cooldowns_" + (tg?.initDataUnsafe?.user?.id ?? "guest");
+  try { cooldowns = JSON.parse(localStorage.getItem(userKey)) || {}; }
+  catch (e) { cooldowns = {}; }
+}
+function saveCooldown(c, deadline){
+  cooldowns[c] = deadline;
+  try { localStorage.setItem(userKey, JSON.stringify(cooldowns)); } catch (e) {}
+}
+const remaining = c => Math.max(0, Math.ceil((Number(cooldowns[c] || 0) - Date.now()) / 1000));
+
+function readDeadline(result){
+  const d = result?.data && typeof result.data === "object" ? result.data : result || {};
+  const secs = Number(d.remaining_seconds ?? d.remainingSeconds ?? d.retry_after ?? d.retryAfter);
+  if (secs > 0) return Date.now() + secs * 1000;
+  let at = d.retry_at ?? d.retryAt ?? d.next_vote_at ?? d.nextVoteAt;
+  if (typeof at === "number") return at < 1e12 ? at * 1000 : at;
+  if (typeof at !== "string") return 0;
+  // تاریخ بدون منطقه زمانی، UTC در نظر گرفته می‌شود
+  if (/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(at)) at = at.replace(" ", "T") + "Z";
+  const t = Date.parse(at);
+  return t > Date.now() ? t : 0;
+}
+
+/* ---------- شبکه ---------- */
+async function request(url, options = {}, ms = 10000){
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, {...options, cache:"no-store", signal:controller.signal});
+    const body = await res.json().catch(() => null);
+    return {ok:res.ok, status:res.status, body:body || {}};
+  } finally { clearTimeout(timer); }
+}
+
+async function getList(path, key, onBody){
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const r = await request(API + path);
+      if (r.ok && r.body.success && Array.isArray(r.body[key])) {
+        onBody?.(r.body);
+        return r.body[key];
+      }
+      throw new Error("bad response");
+    } catch (e) {
+      if (attempt === 2) throw e;
+      await new Promise(done => setTimeout(done, 500));
+    }
+  }
+}
+
+/* ---------- رتبه‌بندی ---------- */
+const normalize = s => String(s || "").toLowerCase()
+  .replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/[\u200c\s]/g, "");
+const escapeHTML = v => String(v).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+
+function setStatus(text, state){
+  $("status").textContent = text;
+  $("status").className = "status " + state;
+}
+
+function showError(){
+  $("list").innerHTML = '<div class="box">ارتباط با سرور برقرار نشد.<button class="ghost" data-retry>تلاش دوباره</button></div>';
+}
+
+function arrow(move, points){
+  if (!points) return "";
+  if (move > 0) return `<small class="up">▲${Number(move)}</small>`;
+  if (move < 0) return `<small class="down">▼${-Number(move)}</small>`;
+  return "<small>—</small>";
+}
+
+function render(){
+  const q = normalize($("search").value);
+  const found = data.filter(x => normalize(x.rapper_name).includes(q));
+  const shown = showAll || q ? found : found.slice(0, 10);
+  const max = Math.max(1, ...data.map(x => Number(x.total_points) || 0));
+
+  $("count").textContent = found.length + " هنرمند";
+  $("more").hidden = !!q || found.length <= 10;
+  $("more").textContent = showAll ? "نمایش ۱۰ نفر برتر" : "مشاهده همه هنرمندان";
+
+  $("list").innerHTML = shown.map(x => {
+    const points = Number(x.total_points) || 0;
+    const cls = (x.rank <= 3 ? " top" : "") + (x.rank === 1 ? " r1" : "");
+    return `<div class="row${cls}"><i style="width:${Math.max(0, points / max * 100)}%"></i>
+      <span class="rank">${x.rank}${arrow(x.move, points)}</span><span class="ava">${escapeHTML(Array.from(x.rapper_name || "?")[0])}<img src="${escapeHTML(photoBase)}${encodeURIComponent(x.rapper_id)}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"></span><span class="name">${escapeHTML(x.rapper_name)}</span>
+      <span class="points">${points.toLocaleString("en-US")}<small>امتیاز</small></span></div>`;
+  }).join("") || '<div class="box">هنرمندی پیدا نشد.</div>';
+}
+
+async function loadBoard(quiet, fresh){
+  const id = ++boardRequest, c = cat;
+  if (!quiet) {
+    data = [];
+    $("list").innerHTML = '<div class="box">در حال دریافت رتبه‌بندی...</div>';
+    $("count").textContent = $("updated").textContent = "";
+    $("more").hidden = true;
+    // نمایش فوری آخرین رتبه‌بندی ذخیره‌شده
+    try {
+      const saved = JSON.parse(localStorage.getItem("raprank_board_" + c));
+      if (saved?.data?.length) {
+        data = saved.data;
+        photoBase = saved.photoBase || photoBase;
+        render();
+      }
+    } catch (e) {}
+  }
+  try {
+    const rows = await getList("/api/leaderboard?category=" + c + (fresh ? "&fresh=1" : ""), "leaderboard",
+      body => { if (body.photo_base) photoBase = body.photo_base; });
+    if (id !== boardRequest) return;
+    data = rows.sort((a, b) =>
+        (Number(b.total_points) || 0) - (Number(a.total_points) || 0))
+      .map((x, i) => ({...x, rank:i + 1, rapper_name:withEnglish(x.rapper_name)}));
+    loadedAt = Date.now();
+    try { localStorage.setItem("raprank_board_" + c, JSON.stringify({data, photoBase})); } catch (e) {}
+    setStatus("LIVE DATA CONNECTED", "ok");
+    $("updated").textContent = "· به‌روزرسانی " + new Date().toLocaleTimeString("fa-IR", {hour:"2-digit", minute:"2-digit"});
+    render();
+  } catch (e) {
+    if (id !== boardRequest) return;
+    setStatus("CONNECTION ERROR", "bad");
+    if (!data.length) showError();
+  }
+}
+
+/* ---------- رأی ---------- */
+async function loadRappers(){
+  if (rappersReady || rappersLoading) return;
+  rappersLoading = true;
+  selects.forEach(s => s.replaceChildren(new Option("در حال دریافت...", "")));
+  try {
+    const rappers = await getList("/api/rappers", "rappers");
+    rappers.sort((a, b) => String(a.name).localeCompare(String(b.name), "fa"));
+    selects.forEach(s => s.replaceChildren(
+      new Option("انتخاب هنرمند...", ""),
+      ...rappers.map(r => new Option(withEnglish(r.name), r.id))));
+    rappersReady = true;
+  } catch (e) {
+    selects.forEach(s => s.replaceChildren(new Option("خطا در دریافت فهرست", "")));
+    say("فهرست هنرمندان دریافت نشد. دکمه «تلاش دوباره» را بزن.", "error");
+    $("msg").insertAdjacentHTML("beforeend", '<button class="ghost" data-retry>تلاش دوباره</button>');
+  }
+  rappersLoading = false;
+  sync();
+}
+
+function say(text, type = ""){
+  $("msg").textContent = text;
+  $("msg").className = type;
+}
+
+function sync(){
+  const left = remaining(cat);
+  const game = games[cat];
+  const bonus = game?.state === "won";
+  const blocked = !bonus && (left > 0 || locked.has(cat));
+  const offer = left > 0 && ["available", "playing"].includes(game?.state);
+  $("gameBox").hidden = !offer && !bonus;
+  $("gameButtons").hidden = !offer;
+  $("gameText").textContent = bonus ? "🏆 بردی! رأی جایزه‌ات را ثبت کن." : "۲۴ ساعت صبر می‌کنی، یا می‌خوای بازم رأی بدی؟";
+  $("playLink").href = "game-test.html?c=" + cat + location.hash;
+  const picks = selects.map(s => s.value);
+
+  selects.forEach(s => {
+    s.disabled = blocked || sending || !rappersReady;
+    for (const o of s.options) o.disabled = !!o.value && o.value !== s.value && picks.includes(o.value);
+  });
+  tabs.forEach(t => t.disabled = sending);
+  $("submit").disabled = blocked || sending || !authed() || !picks.every(Boolean) || new Set(picks).size !== 3;
+  $("submit").textContent = sending ? "در حال ثبت..." : "ثبت رأی";
+
+  $("cool").hidden = !blocked;
+  $("coolText").textContent = left ? "رأی تو در این لیگ ثبت شده. رأی بعدی تا:" : "قبلاً در این لیگ رأی داده‌ای. بعداً دوباره سر بزن.";
+  $("timer").textContent = left
+    ? [left / 3600, left % 3600 / 60, left % 60].map(n => String(Math.floor(n)).padStart(2, "0")).join(":")
+    : "";
+}
+
+function confirmVote(text){
+  return new Promise(done => {
+    try {
+      if (tg.isVersionAtLeast("6.2")) tg.showConfirm(text, done);
+      else done(true);
+    } catch (e) { done(true); }
+  });
+}
+
+async function submitVote(){
+  const bonus = games[cat]?.state === "won" ? games[cat].reward_token : null;
+  if (sending || !authed() || (!bonus && (remaining(cat) || locked.has(cat)))) return;
+  const picks = selects.map(s => s.value);
+  if (!picks.every(Boolean) || new Set(picks).size !== 3) return;
+  const c = cat;
+  sending = true;
+  say("");
+  sync();
+  const names = selects.map((s, i) => (i + 1) + ". " + s.selectedOptions[0].text).join("\n");
+
+
+  try {
+    if (!await confirmVote(`ثبت رأی در ${CATS[c].title}؟\n${names}`.slice(0, 256))) return;
+    const r = await request(API + "/api/vote", {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "X-Telegram-Init-Data":tg.initData},
+      body:JSON.stringify({category_id:c, first_rapper_id:picks[0], second_rapper_id:picks[1], third_rapper_id:picks[2], reward_token:bonus || undefined})
+    }, 15000);
+    const code = [r.body.error, r.body.details, r.body.code, r.body.message].join(" ").toUpperCase();
+
+    if (r.status === 429 || (r.body.success !== true && code.includes("COOLDOWN"))) {
+      const deadline = readDeadline(r.body);
+      if (deadline) saveCooldown(c, deadline); else locked.add(c);
+      say("در این لیگ قبلاً رأی داده‌ای.", "error");
+      tg.HapticFeedback?.notificationOccurred("warning");
+    } else if (r.ok && r.body.success) {
+      saveCooldown(c, readDeadline(r.body) || Date.now() + DAY);
+      delete games[c];
+      selects.forEach(s => s.value = "");
+      say("رأی تو با موفقیت ثبت شد! 🎉", "success");
+      tg.HapticFeedback?.notificationOccurred("success");
+      loadBoard(true, true);
+    } else {
+      say(r.status === 401 || r.status === 403
+        ? "احراز هویت ناموفق بود. برنامه را ببند و دوباره از تلگرام باز کن."
+        : "ثبت رأی ناموفق بود. کمی بعد دوباره تلاش کن.", "error");
+    }
+  } catch (e) {
+    say("پاسخی از سرور نرسید و معلوم نیست رأی ثبت شده یا نه. اینترنت را بررسی کن و دوباره بزن.", "error");
+  } finally {
+    sending = false;
+    sync();
+  }
+}
+
+/* ---------- اشتراک‌گذاری ۱۰ نفر اول (انگلیسی) ---------- */
+let botLink = "", cardFile = null;
+function loadBot(){
+  return request(API + "/api/bot")
+    .then(r => { if (r.body.username) botLink = "https://t.me/" + r.body.username; })
+    .catch(() => {});
+}
+loadBot();
+
+const englishName = n => n.match(/\(([^()]*)\)\s*$/)?.[1] || n;
+const topTen = () => data.slice(0, 10).map(x => ({id:x.rapper_id, name:englishName(x.rapper_name), points:Number(x.total_points) || 0}));
+const shareMsg = t => { $("shareMsg").textContent = t; };
+
+function shareText(){
+  return `RAPRANK ${CATS[cat].title} TOP 10\n\n`
+    + topTen().map((r, i) => `${i + 1}. ${r.name} (${r.points} pts)`).join("\n")
+    + "\n\nCast your vote 👇";
+}
+
+function openShare(kind){
+  shareMsg("");
+  if (!data.length || !botLink) { loadBot(); return shareMsg("Still loading, please try again."); }
+  const url = kind === "tg"
+    ? `https://t.me/share/url?url=${encodeURIComponent(botLink)}&text=${encodeURIComponent(shareText())}`
+    : `https://wa.me/?text=${encodeURIComponent(shareText() + "\n" + botLink)}`;
+  if (kind === "tg" && tg?.openTelegramLink) tg.openTelegramLink(url);
+  else if (tg?.openLink) tg.openLink(url);
+  else window.open(url, "_blank");
+}
+
+const loadImage = src => new Promise(done => {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => done(img);
+  img.onerror = () => done(null);
+  setTimeout(() => done(null), 5000);
+  img.src = src;
+});
+
+async function openCard(){
+  shareMsg("");
+  if (!data.length) return shareMsg("Still loading, please try again.");
+  const c = cat, rows = topTen();
+  const color = {hottest:"#ff3d5a", legendary:"#f6c453", disliked:"#a78bfa"}[c];
+  shareMsg("Creating image...");
+  const photos = await Promise.all(rows.map(r => loadImage(photoBase + r.id + ".webp?share=1")));
+  const cv = document.createElement("canvas");
+  cv.width = 1080; cv.height = 1920;
+  const x = cv.getContext("2d");
+  const text = (t, px, py, size, fill = "#fff", align = "center", max = 960) => {
+    x.font = `900 ${size}px Arial, Vazirmatn, sans-serif`;
+    x.fillStyle = fill; x.textAlign = align;
+    x.fillText(t, px, py, max);
+  };
+  x.fillStyle = "#09090d"; x.fillRect(0, 0, 1080, 1920);
+  const glow = x.createRadialGradient(540, 0, 0, 540, 0, 1100);
+  glow.addColorStop(0, color + "66"); glow.addColorStop(1, color + "00");
+  x.fillStyle = glow; x.fillRect(0, 0, 1080, 1920);
+  text("RAPRANK", 540, 190, 130);
+  text(CATS[c].title, 540, 290, 64, color);
+  text("TOP 10", 540, 370, 48);
+  rows.forEach((r, i) => {
+    const y = 420 + i * 133;
+    x.fillStyle = "#13131b"; x.fillRect(60, y, 960, 120);
+    text(i + 1, 125, y + 78, 52, i < 3 ? color : "#9a9aa8");
+    x.save(); x.beginPath(); x.arc(245, y + 60, 50, 0, 7); x.clip();
+    x.fillStyle = color; x.fillRect(195, y + 10, 100, 100);
+    if (photos[i]) x.drawImage(photos[i], 195, y + 10, 100, 100);
+    else text(r.name[0], 245, y + 76, 46, "#09090d");
+    x.restore();
+    text(r.name, 325, y + 76, 44, "#fff", "left", 500);
+    text(r.points + " pts", 990, y + 74, 36, color, "right", 160);
+  });
+  text("Cast your vote", 540, 1800, 46);
+  if (botLink) text(botLink.replace("https://", ""), 540, 1865, 44, color);
+  shareMsg("");
+  cardFile = null;
+  $("cardSend").hidden = true;
+  try {
+    $("cardImg").src = cv.toDataURL("image/png");
+    cv.toBlob(b => {
+      cardFile = new File([b], "raprank-top10.png", {type:"image/png"});
+      $("cardSend").hidden = !navigator.canShare?.({files:[cardFile]});
+    });
+    $("card").hidden = false;
+  } catch (e) { shareMsg("Could not create the image."); }
+}
+
+$("shareTg").onclick = () => openShare("tg");
+$("shareWa").onclick = () => openShare("wa");
+$("shareIg").onclick = openCard;
+$("cardClose").onclick = () => { $("card").hidden = true; };
+$("cardSend").onclick = () => { if (cardFile) navigator.share({files:[cardFile]}).catch(() => {}); };
+
+/* ---------- رویدادها ---------- */
+function switchTab(c){
+  cat = c;
+  showAll = false;
+  document.body.dataset.cat = c;
+  tabs.forEach(t => t.classList.toggle("active", t.dataset.c === c));
+  $("heading").textContent = CATS[c].title;
+  $("voteTitle").textContent = "رأی تو در " + CATS[c].title;
+  $("voteHelp").textContent = CATS[c].help;
+  $("search").value = "";
+  selects.forEach(s => s.value = "");
+  say("");
+  sync();
+  loadBoard();
+  checkGame();
+}
+
+tabs.forEach(t => t.onclick = () => { if (t.dataset.c !== cat) switchTab(t.dataset.c); });
+selects.forEach(s => s.onchange = () => { say(""); sync(); });
+$("submit").onclick = submitVote;
+$("wait").onclick = async () => {
+  const c = cat;
+  try {
+    await request(API + "/api/game/skip", {method:"POST", headers:{"Content-Type":"application/json", "X-Telegram-Init-Data":tg.initData}, body:JSON.stringify({category_id:c})});
+  } catch (e) {}
+  checkGame();
+};
+$("search").oninput = () => { if (data.length) render(); };
+$("more").onclick = () => { showAll = !showAll; render(); };
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-retry]")) return;
+  say("");
+  loadBoard();
+  loadRappers();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  loadTelegram();
+  loadRappers();
+  if (Date.now() - loadedAt > 60000) loadBoard(data.length > 0);
+});
+setInterval(() => { if (cooldowns[cat]) sync(); if (cooldowns[cat] && !remaining(cat)) delete cooldowns[cat]; }, 1000);
+
+// به‌روزرسانی خودکار رتبه‌ها
+setInterval(() => { if (!document.hidden && data.length) loadBoard(true); }, 30000);
+
+// اطلاعات ورود تلگرام همراه کاربر به صفحه بازی می‌رود
+$("battle").href = "game-test.html" + location.hash;
+
+loadCooldowns();
+switchTab("hottest");
+loadRappers();
+loadTelegram();
+</script>
+</body>
+</html>
