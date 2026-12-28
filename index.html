@@ -74,6 +74,19 @@ input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--l
 .rank small{display:block;font:800 10px Arial,sans-serif;margin-top:3px;direction:ltr}
 .rank .up{color:var(--green)}
 .rank .down{color:#ff4d67}
+.battle{display:block;margin:0 0 20px;padding:14px;border-radius:14px;text-align:center;text-decoration:none;font-weight:900;color:#fff;background:linear-gradient(100deg,#ff3d5a,#7c3aed)}
+#gameBox{margin-top:14px;text-align:center;font-size:13px;font-weight:800;line-height:2}
+#gameBox div{display:flex;gap:8px;margin-top:8px}
+#gameBox a,#gameBox button{flex:1;padding:12px 6px;border-radius:11px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:12px;font-weight:800;text-decoration:none}
+#gameBox a{background:var(--accent);color:#09090d;border:0}
+.after{display:flex;gap:8px;align-items:stretch;margin-top:14px}
+.after>div:not([hidden]){flex:1;min-width:0;margin:0;padding:12px 8px;border-radius:14px;border:1px solid var(--line);background:var(--panel2)}
+.after #timer{font-size:24px}
+#gameButtons{flex-direction:column}
+#gameBox #playLink{position:relative;overflow:hidden;padding:15px 6px;font-size:14px;color:#fff;background:linear-gradient(100deg,#ff3d5a,#7c3aed);box-shadow:0 0 18px #ff3d5a88}
+#playLink::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff7 50%,transparent 65%);transform:translateX(-100%);animation:shine 2.4s infinite}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+#gameBox #playLink.off{filter:grayscale(1);opacity:.4;pointer-events:none;box-shadow:none}
 </style>
 </head>
 <body data-cat="hottest">
@@ -88,6 +101,7 @@ input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--l
   <button class="tab" data-c="legendary">👑 LEGENDARY</button>
   <button class="tab" data-c="disliked">💀 MOST DISLIKED</button>
 </nav>
+<a class="battle" id="battle" href="game-test.html">⚔️ بازی RAPBATTLE</a>
 <h2 id="heading"></h2>
 <div class="meta"><span id="count"></span> <span id="updated"></span></div>
 <input id="search" type="search" placeholder="جست‌وجوی نام هنرمند..." aria-label="جست‌وجوی هنرمند" autocomplete="off">
@@ -106,7 +120,10 @@ input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--l
   <label for="p3">🥉 انتخاب سوم (۱ امتیاز)</label><select id="p3"></select>
   <button id="submit" disabled>ثبت رأی</button>
   <div id="msg" role="status"></div>
+  <div class="after">
   <div id="cool" hidden><span id="coolText"></span><span id="timer"></span></div>
+  <div id="gameBox" hidden><span id="gameText"></span><div id="gameButtons"><button id="wait">⏳ صبر می‌کنم</button><a id="playLink">⚔️ بازی و رأی دوباره</a></div></div>
+  </div>
 </section>
 </main>
 <div id="card" dir="ltr" hidden>
@@ -117,7 +134,7 @@ input,select{width:100%;padding:13px;border-radius:11px;border:1px solid var(--l
 </div>
 
 <script>
-const API = "https://gentle-shape-be15.armnadalies.workers.dev";
+const API = "https://raprank-api2.armnadalies.workers.dev";
 const DAY = 86400000;
 const CATS = {
   hottest:   {title:"🔥 HOTTEST",       help:"سه هنرمند داغ این روزها را انتخاب کن."},
@@ -141,6 +158,21 @@ let tg = null, cat = "hottest", data = [], showAll = false, sending = false;
 let cooldowns = {}, userKey = "", tracked = false, rappersReady = false, rappersLoading = false;
 let boardRequest = 0, loadedAt = 0, photoBase = API + "/img/";
 const locked = new Set(); // محدودیتی که سرور زمانش را اعلام نکرده
+const games = {}; // وضعیت بازی هر لیگ
+
+async function checkGame(){
+  const c = cat;
+  if (!authed()) return;
+  try {
+    const r = await request(API + "/api/game/status?category=" + c, {headers:{"X-Telegram-Init-Data":tg.initData}});
+    if (!r.body.success) return;
+    games[c] = r.body;
+    const deadline = Date.parse(r.body.retry_at);
+    if (deadline) saveCooldown(c, deadline);
+    else if (r.body.state === "none") delete cooldowns[c];
+    sync();
+  } catch (e) {}
+}
 
 /* ---------- تلگرام ---------- */
 let scriptLoading = false, retryDelay = 1000;
@@ -185,6 +217,7 @@ function onTelegram(){
   }
   trackOpen();
   sync();
+  checkGame();
 }
 
 function trackOpen(){
@@ -350,7 +383,17 @@ function say(text, type = ""){
 
 function sync(){
   const left = remaining(cat);
-  const blocked = left > 0 || locked.has(cat);
+  const game = games[cat];
+  const bonus = game?.state === "won";
+  const blocked = !bonus && (left > 0 || locked.has(cat));
+  const offer = left > 0 && ["available", "playing"].includes(game?.state);
+  const done = left > 0 && ["reward_used", "lost", "skipped"].includes(game?.state);
+  $("playLink").classList.toggle("off", done);
+  $("gameBox").hidden = !offer && !bonus && !done;
+  $("gameButtons").hidden = !offer && !done;
+  $("wait").hidden = done;
+  $("gameText").textContent = bonus ? "🏆 بردی! رأی جایزه‌ات را ثبت کن." : done ? "بازی این دور تمام شد." : "می‌خوای منتظر بمونی یا می‌خوای بازی کنی؟";
+  $("playLink").href = "game-test.html?c=" + cat + location.hash;
   const picks = selects.map(s => s.value);
 
   selects.forEach(s => {
@@ -378,7 +421,8 @@ function confirmVote(text){
 }
 
 async function submitVote(){
-  if (sending || !authed() || remaining(cat) || locked.has(cat)) return;
+  const bonus = games[cat]?.state === "won" ? games[cat].reward_token : null;
+  if (sending || !authed() || (!bonus && (remaining(cat) || locked.has(cat)))) return;
   const picks = selects.map(s => s.value);
   if (!picks.every(Boolean) || new Set(picks).size !== 3) return;
   const c = cat;
@@ -393,7 +437,7 @@ async function submitVote(){
     const r = await request(API + "/api/vote", {
       method:"POST",
       headers:{"Content-Type":"application/json", "X-Telegram-Init-Data":tg.initData},
-      body:JSON.stringify({category_id:c, first_rapper_id:picks[0], second_rapper_id:picks[1], third_rapper_id:picks[2]})
+      body:JSON.stringify({category_id:c, first_rapper_id:picks[0], second_rapper_id:picks[1], third_rapper_id:picks[2], reward_token:bonus || undefined})
     }, 15000);
     const code = [r.body.error, r.body.details, r.body.code, r.body.message].join(" ").toUpperCase();
 
@@ -404,6 +448,7 @@ async function submitVote(){
       tg.HapticFeedback?.notificationOccurred("warning");
     } else if (r.ok && r.body.success) {
       saveCooldown(c, readDeadline(r.body) || Date.now() + DAY);
+      delete games[c];
       selects.forEach(s => s.value = "");
       say("رأی تو با موفقیت ثبت شد! 🎉", "success");
       tg.HapticFeedback?.notificationOccurred("success");
@@ -529,11 +574,19 @@ function switchTab(c){
   say("");
   sync();
   loadBoard();
+  checkGame();
 }
 
 tabs.forEach(t => t.onclick = () => { if (t.dataset.c !== cat) switchTab(t.dataset.c); });
 selects.forEach(s => s.onchange = () => { say(""); sync(); });
 $("submit").onclick = submitVote;
+$("wait").onclick = async () => {
+  const c = cat;
+  try {
+    await request(API + "/api/game/skip", {method:"POST", headers:{"Content-Type":"application/json", "X-Telegram-Init-Data":tg.initData}, body:JSON.stringify({category_id:c})});
+  } catch (e) {}
+  checkGame();
+};
 $("search").oninput = () => { if (data.length) render(); };
 $("more").onclick = () => { showAll = !showAll; render(); };
 document.addEventListener("click", e => {
@@ -552,6 +605,9 @@ setInterval(() => { if (cooldowns[cat]) sync(); if (cooldowns[cat] && !remaining
 
 // به‌روزرسانی خودکار رتبه‌ها
 setInterval(() => { if (!document.hidden && data.length) loadBoard(true); }, 30000);
+
+// اطلاعات ورود تلگرام همراه کاربر به صفحه بازی می‌رود
+$("battle").href = "game-test.html" + location.hash;
 
 loadCooldowns();
 switchTab("hottest");
