@@ -607,7 +607,9 @@ setInterval(() => { if (!document.hidden && data.length) loadBoard(true); }, 300
 
 
 loadCooldowns();
-switchTab("hottest");
+// بعد از برگشت از بازی، همان لیگ باز می‌شود
+const back = new URLSearchParams(location.search).get("c");
+switchTab(CATS[back] ? back : "hottest");
 loadRappers();
 loadTelegram();
 </script>
