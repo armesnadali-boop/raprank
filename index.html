@@ -448,6 +448,7 @@ async function submitVote(){
     } else if (r.ok && r.body.success) {
       saveCooldown(c, readDeadline(r.body) || Date.now() + DAY);
       delete games[c];
+      checkGame();
       selects.forEach(s => s.value = "");
       say("رأی تو با موفقیت ثبت شد! 🎉", "success");
       tg.HapticFeedback?.notificationOccurred("success");
