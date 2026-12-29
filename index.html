@@ -607,6 +607,15 @@ setInterval(() => { if (cooldowns[cat]) sync(); if (cooldowns[cat] && !remaining
 setInterval(() => { if (!document.hidden && data.length) loadBoard(true); }, 30000);
 
 
+// FIX-GAME-1: اگر تایمر هست ولی وضعیت بازی نرسیده، خودکار دوباره پرسیده می‌شود
+let gameAsked = 0;
+setInterval(() => {
+  if (document.hidden || sending || games[cat] || !authed() || !remaining(cat)) return;
+  if (Date.now() - gameAsked < 3000) return;
+  gameAsked = Date.now();
+  checkGame();
+}, 1000);
+
 loadCooldowns();
 // بعد از برگشت از بازی، همان لیگ باز می‌شود
 const back = new URLSearchParams(location.search).get("c");
